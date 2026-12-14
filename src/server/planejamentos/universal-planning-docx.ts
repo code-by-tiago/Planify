@@ -5,6 +5,7 @@
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { PlanningMatrixItem, PlanningSkill } from "./planning-ai-service";
 import type { OfficialPlanningPayload } from "./official-planning-docx";
+import { splitTopicLines } from "@/lib/bncc/split-topic-lines";
 import {
   finalizeMatrixLessonAllocation,
   formatMatrixAulaLabel,
@@ -310,10 +311,7 @@ function splitContents(value: unknown): string[] {
     return value.flatMap((item) => splitContents(item));
   }
 
-  return normalizeText(value)
-    .split(/\r?\n|;/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  return splitTopicLines(String(value ?? ""));
 }
 
 function getMatrix(payload: OfficialPlanningPayload): PlanningMatrixItem[] {

@@ -1,4 +1,5 @@
 import { getCurrentAccessToken } from "@/lib/auth/session-client";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/browser-client";
 
 const GOOGLE_STATUS_DEDUPE_MS = 5000;
 const CLASSROOM_COURSES_DEDUPE_MS = 30000;
@@ -10,6 +11,14 @@ type CachedPromise<T> = {
 
 function cacheKey(token: string | null) {
   return token ? `bearer:${token}` : "cookie";
+}
+
+async function getOptionalAccessToken(): Promise<string | null> {
+  if (!isSupabaseBrowserConfigured()) {
+    return null;
+  }
+
+  return getCurrentAccessToken();
 }
 
 function getFreshCachedPromise<T>(
@@ -37,7 +46,7 @@ function setCachedPromise<T>(
 }
 
 async function authHeaders(): Promise<HeadersInit> {
-  const token = await getCurrentAccessToken();
+  const token = await getOptionalAccessToken();
   const headers: HeadersInit = { "Content-Type": "application/json" };
 
   if (token) {
@@ -62,7 +71,7 @@ export type GoogleIntegrationStatus = {
 const googleStatusCache = new Map<string, CachedPromise<GoogleIntegrationStatus>>();
 
 export async function fetchGoogleStatus(): Promise<GoogleIntegrationStatus> {
-  const token = await getCurrentAccessToken();
+  const token = await getOptionalAccessToken();
   const key = cacheKey(token);
   const cached = getFreshCachedPromise(googleStatusCache, key);
 
@@ -110,6 +119,7 @@ export async function startGoogleOAuth(
     selectAccount?: boolean;
     loginHint?: string;
     hostedDomain?: string;
+    scopePreset?: "base" | "drive" | "forms" | "classroom";
   },
 ): Promise<void> {
   const response = await fetch("/api/google/oauth/start", {
@@ -121,6 +131,7 @@ export async function startGoogleOAuth(
       selectAccount: options?.selectAccount !== false,
       loginHint: options?.loginHint,
       hostedDomain: options?.hostedDomain,
+      scopePreset: options?.scopePreset || "drive",
     }),
   });
 
@@ -149,6 +160,7 @@ export async function startGoogleClassroomOAuth(
     selectAccount?: boolean;
     loginHint?: string;
     hostedDomain?: string;
+    scopePreset?: "base" | "drive" | "forms" | "classroom";
   },
 ): Promise<void> {
   const response = await fetch("/api/google/classroom/auth", {
@@ -160,6 +172,7 @@ export async function startGoogleClassroomOAuth(
       selectAccount: options?.selectAccount !== false,
       loginHint: options?.loginHint,
       hostedDomain: options?.hostedDomain,
+      scopePreset: options?.scopePreset || "classroom",
     }),
   });
 
@@ -231,7 +244,7 @@ export type ClassroomExportResult = {
 };
 
 export async function fetchClassroomCourses(): Promise<ClassroomCourseOption[]> {
-  const token = await getCurrentAccessToken();
+  const token = await getOptionalAccessToken();
   const key = cacheKey(token);
   const cached = getFreshCachedPromise(classroomCoursesCache, key);
 

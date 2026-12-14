@@ -74,6 +74,10 @@ export function GoogleFormsExportButton({
         Boolean(value.connected && value.formsScopeGranted !== true)
       }
       extraScopeLabel="Autorizar Google Forms"
+      getOAuthOptions={() => ({
+        selectAccount: true,
+        scopePreset: "forms",
+      })}
       onExport={runExport}
       onStatus={onStatus}
       onExportError={onExportError}

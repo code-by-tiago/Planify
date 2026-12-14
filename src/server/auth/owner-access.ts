@@ -1,9 +1,9 @@
-import { Buffer } from "node:buffer";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { getOwnerEmails, isOwnerEmail } from "./owner-emails";
+import { getOwnerEmails } from "./owner-emails";
 import { getSupabaseAdminClient } from "../supabase/admin-client";
+import { isActiveOwnerProfile } from "./profile-roles";
 
 const PREMIUM_COOKIE_NAME = "planify_access";
 const ADMIN_COOKIE_NAME = "planify_admin_access";
@@ -25,45 +25,12 @@ function normalizeId(value: unknown) {
   return String(value || "").trim();
 }
 
-function decodeJwtPayload(token: string | null): Record<string, unknown> | null {
-  if (!token || !token.includes(".")) {
-    return null;
-  }
-
-  try {
-    const [, payload] = token.split(".");
-    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(
-      normalized.length + ((4 - (normalized.length % 4)) % 4),
-      "=",
-    );
-
-    return JSON.parse(Buffer.from(padded, "base64").toString("utf8")) as Record<
-      string,
-      unknown
-    >;
-  } catch {
-    return null;
-  }
-}
-
 async function getTokenProfile(token: string | null): Promise<{
   email: string;
   userId: string | null;
   source: string;
+  isOwner?: boolean;
 }> {
-  const decoded = decodeJwtPayload(token);
-  const decodedEmail = normalizeEmail(decoded?.email);
-  const decodedUserId = normalizeId(decoded?.sub);
-
-  if (decodedEmail || decodedUserId) {
-    return {
-      email: decodedEmail,
-      userId: decodedUserId || null,
-      source: "jwt",
-    };
-  }
-
   if (!token) {
     return { email: "", userId: null, source: "empty" };
   }
@@ -73,16 +40,42 @@ async function getTokenProfile(token: string | null): Promise<{
     const { data, error } = await supabase.auth.getUser(token);
 
     if (error || !data?.user) {
-      return { email: "", userId: null, source: "supabase-empty" };
+      return {
+        email: "",
+        userId: null,
+        source: "supabase-empty",
+        isOwner: false,
+      };
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role,status,is_owner")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      return {
+        email: "",
+        userId: null,
+        source: "supabase-profile-error",
+        isOwner: false,
+      };
     }
 
     return {
       email: normalizeEmail(data.user.email),
       userId: normalizeId(data.user.id) || null,
       source: "supabase-auth",
+      isOwner: isActiveOwnerProfile(profile),
     };
   } catch {
-    return { email: "", userId: null, source: "supabase-error" };
+    return {
+      email: "",
+      userId: null,
+      source: "supabase-error",
+      isOwner: false,
+    };
   }
 }
 
@@ -92,7 +85,7 @@ export async function resolveOwnerAccess(
   const profile = await getTokenProfile(token);
   const email = profile.email;
   const authenticated = Boolean(email || profile.userId);
-  const isOwner = Boolean(authenticated && isOwnerEmail(email));
+  const isOwner = Boolean(authenticated && profile.isOwner);
 
   return {
     authenticated,

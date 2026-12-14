@@ -14,6 +14,10 @@ for (const viewport of viewports) {
 
     test("landing and login stay usable", async ({ page }) => {
       await page.goto("/");
+      const viewport = page.viewportSize();
+      if (viewport && viewport.width < 768) {
+        await page.getByRole("button", { name: "Abrir menu" }).click();
+      }
       await expect(page.getByRole("link", { name: /entrar/i }).first()).toBeVisible();
 
       await page.goto("/login");

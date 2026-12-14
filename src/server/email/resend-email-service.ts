@@ -37,6 +37,12 @@ export type AccessConfirmationEmailParams = {
   userId?: string | null;
 };
 
+export type AccountVerificationEmailParams = {
+  email: string;
+  actionLink: string;
+  checkoutSessionId: string;
+};
+
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const DEFAULT_FROM = "Planify <contato@iaplanify.com.br>";
 const DEFAULT_REPLY_TO = "contato@iaplanify.com.br";
@@ -319,6 +325,59 @@ export async function sendAccessConfirmationEmail(
     html,
     idempotencyKey: params.userId ? `access-confirmed:${params.userId}` : undefined,
     tags: [{ name: "kind", value: "access_confirmation" }],
+  });
+}
+
+export async function sendAccountVerificationEmail(
+  params: AccountVerificationEmailParams,
+): Promise<{ id: string | null }> {
+  const title = "Confirme seu e-mail para ativar o Planify";
+  const actionLink = params.actionLink.trim();
+
+  let actionUrl: URL;
+  try {
+    actionUrl = new URL(actionLink);
+  } catch {
+    throw new Error("Link de confirmação inválido.");
+  }
+
+  if (
+    actionUrl.protocol !== "https:" &&
+    !(
+      actionUrl.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(actionUrl.hostname)
+    )
+  ) {
+    throw new Error("Link de confirmação inválido.");
+  }
+
+  const html = buildEmailShell(
+    title,
+    [
+      paragraph("Recebemos uma solicitação para ativar uma conta Planify com este e-mail."),
+      paragraph("Confirme que você controla este endereço antes de entrar."),
+      button("Confirmar e-mail", actionLink),
+      paragraph(
+        "Se você não solicitou esta ativação, ignore esta mensagem. Nenhuma sessão será iniciada sem a confirmação.",
+      ),
+    ].join(""),
+  );
+  const text = buildText([
+    title,
+    "",
+    "Confirme que você controla este endereço para ativar sua conta:",
+    actionLink,
+    "",
+    "Se você não solicitou esta ativação, ignore esta mensagem.",
+  ]);
+
+  return sendPlanifyEmail({
+    to: params.email,
+    subject: title,
+    text,
+    html,
+    idempotencyKey: `account-verification:${params.checkoutSessionId}`,
+    tags: [{ name: "kind", value: "account_verification" }],
   });
 }
 

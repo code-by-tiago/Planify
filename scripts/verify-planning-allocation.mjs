@@ -78,7 +78,11 @@ const {
 const { OFFICIAL_MAX_PERIODS_PER_ROW } = loadTsModule(
   "src/server/planejamentos/planning-official-contract.ts",
 );
-const { validatePlanningPayload } = loadTsModule(
+const {
+  splitPlanningConteudos,
+  validateBnccSuggestionPayload,
+  validatePlanningPayload,
+} = loadTsModule(
   "src/server/planejamentos/planning-validation.ts",
 );
 const { getPlanningOutputIssues } = loadTsModule(
@@ -277,6 +281,64 @@ assert.equal(
   null,
 );
 console.log("OK: validatePlanningPayload exige cargaHoraria parseavel");
+
+const baseValidationPayload = {
+  etapa: "Ensino Medio",
+  anoSerie: "3a serie",
+  componenteCurricular: "Lingua Portuguesa",
+  cargaHoraria: "80 periodos",
+  habilidadesSelecionadas: [{ codigo: "EM13LP01", descricao: "Habilidade" }],
+};
+const longContentWithComma =
+  `Análise contextualizada ${"das relações semânticas e discursivas ".repeat(8)}, ` +
+  "com sistematização e aplicação em diferentes contextos.";
+const commaSeparatedContents = "Tema A, Tema B, Tema C";
+
+assert.deepEqual(
+  splitPlanningConteudos(commaSeparatedContents),
+  ["Tema A", "Tema B", "Tema C"],
+  "vírgulas devem separar conteúdos quando digitados na mesma linha",
+);
+assert.deepEqual(
+  splitPlanningConteudos(`${longContentWithComma}\nOutro conteúdo`),
+  [longContentWithComma, "Outro conteúdo"],
+  "vírgulas internas devem ser preservadas quando o conteúdo está em sua própria linha",
+);
+assert.equal(
+  validatePlanningPayload({
+    ...baseValidationPayload,
+    conteudos: `${longContentWithComma}\nOutro conteúdo`,
+  }),
+  null,
+  "conteúdo com mais de 240 caracteres deve ser aceito até o novo limite",
+);
+assert.equal(
+  validatePlanningPayload({
+    ...baseValidationPayload,
+    conteudos: "x".repeat(1000),
+  }),
+  null,
+  "conteúdo no limite de 1000 caracteres deve ser aceito",
+);
+assert.equal(
+  validatePlanningPayload({
+    ...baseValidationPayload,
+    conteudos: "x".repeat(1001),
+  }),
+  "Cada conteúdo deve ter no máximo 1000 caracteres.",
+  "conteúdo acima de 1000 caracteres deve manter a rejeição explícita",
+);
+assert.equal(
+  validateBnccSuggestionPayload({
+    etapa: baseValidationPayload.etapa,
+    anoSerie: baseValidationPayload.anoSerie,
+    componenteCurricular: baseValidationPayload.componenteCurricular,
+    conteudos: "x".repeat(1001),
+  }),
+  "Cada conteúdo deve ter no máximo 1000 caracteres.",
+  "sugestão BNCC e geração devem aplicar o mesmo limite",
+);
+console.log("OK: limite e separação de conteúdos alinhados entre texto livre e API");
 
 const rawIssues = getPlanningOutputIssues(payloadMedio, aiCoarseAndDuplicated);
 assert.ok(

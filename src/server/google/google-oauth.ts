@@ -1,5 +1,6 @@
 import {
-  GOOGLE_OAUTH_SCOPES,
+  getGoogleOAuthScopes,
+  type GoogleOAuthScopePreset,
   requireGoogleConfig,
   type GoogleConfigStatus,
   getGoogleConfigStatus,
@@ -24,6 +25,7 @@ export function buildGoogleAuthUrl(
     promptMode?: GoogleOAuthPromptMode;
     loginHint?: string;
     hostedDomain?: string;
+    scopePreset?: GoogleOAuthScopePreset;
   },
 ): string {
   const { clientId, redirectUri } = requireGoogleConfig();
@@ -34,7 +36,7 @@ export function buildGoogleAuthUrl(
     client_id: clientId,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: GOOGLE_OAUTH_SCOPES.join(" "),
+    scope: getGoogleOAuthScopes(options?.scopePreset).join(" "),
     access_type: "offline",
     prompt,
     include_granted_scopes: "true",

@@ -368,7 +368,7 @@ before update on public.library_items
 for each row
 execute function public.set_updated_at();
 
-create or replace function public.is_admin()
+create or replace function public.is_owner(check_user_id uuid)
 returns boolean
 language sql
 stable
@@ -378,7 +378,23 @@ as $$
   select exists (
     select 1
     from public.profiles p
-    where p.id = auth.uid()
+    where p.id = check_user_id
+      and p.status = 'active'
+      and (p.role = 'owner' or p.is_owner = true)
+  );
+$$;
+
+create or replace function public.is_admin(check_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, auth
+as $$
+  select exists (
+    select 1
+    from public.profiles p
+    where p.id = check_user_id
       and p.status = 'active'
       and (
         p.role in ('owner', 'admin')
@@ -386,6 +402,16 @@ as $$
         or p.is_owner = true
       )
   );
+$$;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, auth
+as $$
+  select public.is_admin(auth.uid());
 $$;
 
 create or replace function public.has_active_subscription(target_user_id uuid)

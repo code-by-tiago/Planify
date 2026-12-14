@@ -65,7 +65,7 @@ const SecaoConteudoSchema = z.union([
   TabelaConteudoSchema,
   SlideConteudoSchema,
   TextoConteudoSchema,
-  z.record(z.unknown()),
+  z.record(z.string(), z.unknown()),
 ]);
 
 export const MaterialSecaoSchema = z.object({

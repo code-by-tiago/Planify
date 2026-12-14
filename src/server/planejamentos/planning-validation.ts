@@ -2,10 +2,13 @@ import {
   bnccCodeMatchesStage,
   resolveBnccStageFromFields,
 } from "../bncc/bncc-stage-filter";
+import {
+  MAX_PLANNING_CONTENT_LENGTH,
+  splitTopicLines,
+} from "@/lib/bncc/split-topic-lines";
 import type { PlanningAiPayload } from "./planning-ai-service";
 import { parsePlanningCargaHorariaStrict } from "./planning-lesson-allocation";
 
-const MAX_FIELD_LENGTH = 240;
 const MAX_TEXT_BLOCK_LENGTH = 4000;
 const MAX_CONTENT_LINES = 40;
 const MAX_SELECTED_SKILLS = 120;
@@ -25,10 +28,17 @@ export function splitPlanningConteudos(value: unknown): string[] {
       .filter(Boolean);
   }
 
-  return normalizeText(value)
-    .split(/\r?\n|;/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  return splitTopicLines(String(value ?? ""));
+}
+
+function validateContentLengths(conteudos: string[]): string | null {
+  for (const conteudo of conteudos) {
+    if (conteudo.length > MAX_PLANNING_CONTENT_LENGTH) {
+      return `Cada conteúdo deve ter no máximo ${MAX_PLANNING_CONTENT_LENGTH} caracteres.`;
+    }
+  }
+
+  return null;
 }
 
 function isOversized(value: unknown, max: number): boolean {
@@ -68,10 +78,9 @@ export function validatePlanningPayload(
     return `Informe no máximo ${MAX_CONTENT_LINES} conteúdos.`;
   }
 
-  for (const line of conteudos) {
-    if (line.length > MAX_FIELD_LENGTH) {
-      return "Cada conteúdo deve ter no máximo 240 caracteres.";
-    }
+  const contentLengthError = validateContentLengths(conteudos);
+  if (contentLengthError) {
+    return contentLengthError;
   }
 
   const skills = Array.isArray(payload.habilidadesSelecionadas)
@@ -154,5 +163,5 @@ export function validateBnccSuggestionPayload(
     return `Informe no máximo ${MAX_CONTENT_LINES} conteúdos.`;
   }
 
-  return null;
+  return validateContentLengths(conteudos);
 }

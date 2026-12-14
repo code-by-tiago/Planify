@@ -1,3 +1,5 @@
+export const MAX_PLANNING_CONTENT_LENGTH = 1000;
+
 function normalizeConteudosText(value: string): string {
   return String(value || "")
     .replace(/\r\n/g, "\n")

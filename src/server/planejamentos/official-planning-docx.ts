@@ -6,6 +6,7 @@ import {
   extractAnnualItemsForTrimester,
   resolveMatrixForDocument,
 } from "@/lib/planejamentos/planning-trimestral-from-annual";
+import { splitTopicLines } from "@/lib/bncc/split-topic-lines";
 import {
   enrichTrimestralMatrixItem,
   formatExperienciasAprendizagem,
@@ -390,10 +391,7 @@ function splitContents(value: unknown): string[] {
     return value.flatMap((item) => splitContents(item));
   }
 
-  return normalizeText(value)
-    .split(/\r?\n|;/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  return splitTopicLines(String(value ?? ""));
 }
 
 function getOfficialTemplatePath(tipo: "anual" | "trimestral"): string {
@@ -558,7 +556,7 @@ function clearCellsInRow(rowXml: string): string {
   );
 }
 
-function codesOnly(skills: PlanningSkill[]): string {
+function codesOnly(skills: PlanningSkill[] = []): string {
   return skills
     .slice(0, 3)
     .map((skill) => normalizeText(skill.codigo))
@@ -566,7 +564,7 @@ function codesOnly(skills: PlanningSkill[]): string {
     .join("; ");
 }
 
-function codesWithShortDescriptions(skills: PlanningSkill[]): string {
+function codesWithShortDescriptions(skills: PlanningSkill[] = []): string {
   return skills
     .slice(0, 3)
     .map((skill) => {

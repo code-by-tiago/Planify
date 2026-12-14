@@ -48,6 +48,7 @@ function buildOAuthUrlForUser(
     selectAccount?: boolean;
     loginHint?: string;
     hostedDomain?: string;
+    scopePreset?: "base" | "drive" | "forms" | "classroom";
   },
 ): string {
   const selectAccount = options.selectAccount !== false;
@@ -65,6 +66,7 @@ function buildOAuthUrlForUser(
     {
       promptMode: selectAccount ? "select_account consent" : "consent",
       ...hintParams,
+      scopePreset: options.scopePreset,
     },
   );
 }
@@ -91,7 +93,13 @@ export async function POST(request: NextRequest) {
     selectAccount?: boolean;
     loginHint?: string;
     hostedDomain?: string;
+    scopePreset?: "base" | "drive" | "forms" | "classroom";
   };
+  const scopePreset =
+    body.scopePreset ||
+    (request.nextUrl.pathname.includes("/google/classroom/")
+      ? "classroom"
+      : "base");
   const returnTo = sanitizeReturnTo(body.returnTo);
   const user = await resolvePlanifyUserFromRequest(request);
 
@@ -111,6 +119,7 @@ export async function POST(request: NextRequest) {
     selectAccount: body.selectAccount,
     loginHint: body.loginHint,
     hostedDomain: body.hostedDomain,
+    scopePreset,
   });
 
   return NextResponse.json({ success: true, url });
@@ -144,6 +153,16 @@ export async function GET(request: NextRequest) {
     selectAccount: request.nextUrl.searchParams.get("selectAccount") !== "false",
     loginHint,
     hostedDomain,
+    scopePreset:
+      request.nextUrl.searchParams.get("scopePreset") === "forms"
+        ? "forms"
+        : request.nextUrl.searchParams.get("scopePreset") === "drive"
+          ? "drive"
+          : request.nextUrl.searchParams.get("scopePreset") === "classroom"
+            ? "classroom"
+            : request.nextUrl.pathname.includes("/google/classroom/")
+              ? "classroom"
+              : "base",
   });
 
   return NextResponse.redirect(url);

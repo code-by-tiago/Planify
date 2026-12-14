@@ -51,6 +51,8 @@ type StripeWebhookEvent<T = Record<string, unknown>> = {
 
 type StripeCheckoutSession = {
   id: string;
+  status?: string | null;
+  mode?: string | null;
   customer?: string | null;
   customer_email?: string | null;
   customer_details?: {
@@ -466,7 +468,17 @@ export async function syncCheckoutSessionToDatabase(sessionId: string): Promise<
     session.customer_email?.trim() ||
     null;
 
-  if (session.payment_status !== "paid" || !session.subscription) {
+  if (
+    session.status !== "complete" ||
+    session.mode !== "subscription" ||
+    !["paid", "no_payment_required"].includes(session.payment_status || "") ||
+    !session.subscription
+  ) {
+    return { synced: false, email };
+  }
+
+  const subscription = await retrieveSubscription(session.subscription);
+  if (!ACTIVE_SUBSCRIPTION_STATUSES.has(subscription.status || "")) {
     return { synced: false, email };
   }
 

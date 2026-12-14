@@ -8,7 +8,16 @@ import {
   ppTitleAccent,
 } from "@/components/public/landing-professor-primeiro/theme";
 
-export default function PlanosAtivarPage() {
+type PlanosAtivarPageProps = {
+  searchParams: Promise<{ session_id?: string; sessionId?: string }>;
+};
+
+export default async function PlanosAtivarPage({
+  searchParams,
+}: PlanosAtivarPageProps) {
+  const params = await searchParams;
+  const sessionId = params.session_id || params.sessionId || null;
+
   return (
     <PublicProfessorPrimeiroLayout>
       <section className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center px-5 py-16 text-center sm:px-8">
@@ -24,13 +33,13 @@ export default function PlanosAtivarPage() {
         </h1>
 
         <p className={`mt-5 ${ppLead}`}>
-          Se você acabou de pagar e fechou a página de confirmação, use o mesmo
-          e-mail informado no pagamento para criar sua senha. O Planify localiza
-          sua assinatura automaticamente.
+          {sessionId
+            ? "Use o e-mail do checkout e confirme que você controla este endereço para ativar a conta."
+            : "Se você já tem conta, entre com sua senha. Para ativar uma conta nova, use o link da compra; se perdeu a sessão do checkout, fale com o suporte para validar sua compra."}
         </p>
 
         <div className="mt-8 w-full">
-          <PlanosAtivarContaForm recoveryMode />
+          <PlanosAtivarContaForm recoveryMode sessionId={sessionId} />
         </div>
       </section>
     </PublicProfessorPrimeiroLayout>

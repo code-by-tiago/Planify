@@ -3,10 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getRequestAccessToken } from "../../../../server/auth/api-access";
 import { verifyPremiumAccess } from "../../../../server/auth/premium-access-service";
 import { resolveAdminAccess } from "../../../../server/auth/admin-access";
-import { isOwnerEmail } from "../../../../server/auth/owner-emails";
+import { resolveOwnerAccess } from "../../../../server/auth/owner-access";
 import { resolveUserAvatarFromToken } from "../../../../server/auth/user-avatar";
 import { resolveUserDisplayNameFromToken } from "../../../../server/auth/user-display-name";
-import { getSupabaseAdminClient } from "../../../../server/supabase/admin-client";
 import { buildPlanifyAccessContext } from "@/lib/bncc/access";
 import { resolveUserAccessProfile } from "../../../../server/auth/user-access-profile";
 import { resolveUserBillingPlanKey } from "../../../../server/credits/credit-subscription-sync";
@@ -47,44 +46,6 @@ function decodeJwtEmail(token: string | null) {
   }
 }
 
-async function resolveOwnerByToken(token: string | null) {
-  if (!token) {
-    return {
-      authenticated: false,
-      isOwner: false,
-      email: "",
-    };
-  }
-
-  const jwtEmail = decodeJwtEmail(token);
-
-  if (isOwnerEmail(jwtEmail)) {
-    return {
-      authenticated: true,
-      isOwner: true,
-      email: jwtEmail,
-    };
-  }
-
-  try {
-    const supabase = getSupabaseAdminClient();
-    const { data } = await supabase.auth.getUser(token);
-    const email = String(data?.user?.email || "").trim().toLowerCase();
-
-    return {
-      authenticated: Boolean(email),
-      isOwner: isOwnerEmail(email),
-      email,
-    };
-  } catch {
-    return {
-      authenticated: false,
-      isOwner: false,
-      email: "",
-    };
-  }
-}
-
 export async function GET(request: NextRequest) {
   const bearerToken = getRequestAccessToken(request);
   const sessionToken = request.cookies.get("planify_session")?.value || null;
@@ -99,7 +60,7 @@ export async function GET(request: NextRequest) {
     (looksLikeJwt(adminToken) ? adminToken : null);
   const access = await verifyPremiumAccess(accessJwtToken);
   const admin = await resolveAdminAccess(adminToken);
-  const owner = await resolveOwnerByToken(ownerToken || accessJwtToken || adminToken);
+  const owner = await resolveOwnerAccess(ownerToken || accessJwtToken || adminToken);
 
   const tokenEmail = decodeJwtEmail(accessJwtToken);
   const email = String(
@@ -112,7 +73,7 @@ export async function GET(request: NextRequest) {
     .trim()
     .toLowerCase();
 
-  const isOwner = Boolean(owner.isOwner || isOwnerEmail(email));
+  const isOwner = Boolean(owner.isOwner || access.user?.isOwner);
   const authenticated = Boolean(
     access.authenticated || admin.authenticated || owner.authenticated,
   );
@@ -146,7 +107,7 @@ export async function GET(request: NextRequest) {
 
   const isSiteAdmin = userId
     ? await isSiteAdminUser(userId)
-    : Boolean(admin.isAdmin || isOwner || isOwnerEmail(email));
+    : Boolean(admin.isAdmin || isOwner);
 
   const accessContext = buildPlanifyAccessContext({
     premium,

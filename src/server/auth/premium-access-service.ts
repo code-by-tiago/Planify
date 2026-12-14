@@ -3,13 +3,18 @@ import {
   normalizeBillingPlanKey,
 } from "@/types/billing";
 import { getSupabaseAdminClient } from "../supabase/admin-client";
-import { isOwnerEmail } from "./owner-emails";
+import {
+  isActiveAdminProfile,
+  isActiveOwnerProfile,
+} from "./profile-roles";
 
 type PremiumAccessUser = {
   id: string;
   email: string | null;
   role: string;
   isAdmin: boolean;
+  isOwner: boolean;
+  status: string | null;
 };
 
 type PremiumAccessSubscription = {
@@ -31,7 +36,9 @@ export type PremiumAccessResult = {
 
 type ProfileRow = {
   role?: string | null;
+  status?: string | null;
   is_admin?: boolean | null;
+  is_owner?: boolean | null;
   email?: string | null;
   plan?: string | null;
 };
@@ -66,7 +73,7 @@ async function getProfile(userId: string): Promise<ProfileRow | null> {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("role,is_admin,email,plan")
+    .select("role,status,is_admin,is_owner,email,plan")
     .eq("id", userId)
     .maybeSingle();
 
@@ -183,15 +190,16 @@ export async function verifyPremiumAccess(
   const email = String(data.user.email || profile?.email || "")
     .trim()
     .toLowerCase();
-  const isOwner = isOwnerEmail(email);
-  const isAdmin =
-    Boolean(profile?.is_admin) || role === "admin" || isOwner;
+  const isOwner = isActiveOwnerProfile(profile);
+  const isAdmin = isActiveAdminProfile(profile);
 
   const user: PremiumAccessUser = {
     id: data.user.id,
     email: email || null,
     role: isAdmin ? "admin" : role,
     isAdmin,
+    isOwner,
+    status: profile?.status || null,
   };
 
   if (isAdmin) {

@@ -85,6 +85,10 @@ export function GoogleDriveExportButton({
       }}
       exportTitle={exportTitle}
       pendingStorageKey={GOOGLE_DRIVE_EXPORT_PENDING_KEY}
+      getOAuthOptions={() => ({
+        selectAccount: true,
+        scopePreset: "drive",
+      })}
       onExport={runExport}
       onStatus={onStatus}
       onExportError={onExportError}

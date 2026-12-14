@@ -77,7 +77,10 @@ import { useBnccEducationOptions } from "@/hooks/useBnccEducationOptions";
 import type { MaterialEducationFields } from "@/lib/educacao/education-options";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { splitTopicLines } from "@/lib/bncc/split-topic-lines";
+import {
+  MAX_PLANNING_CONTENT_LENGTH,
+  splitTopicLines,
+} from "@/lib/bncc/split-topic-lines";
 import { TemaCombobox } from "@/components/bncc/TemaCombobox";
 import { PlanningBnccSkillPicker } from "@/components/planejamentos/PlanningBnccSkillPicker";
 import type { BnccTemaAutocompleteSuggestion } from "@/lib/bncc/bncc-tema-autocomplete";
@@ -568,9 +571,13 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
     [applyBnccEducation],
   );
 
-  const topicLineCount = useMemo(
-    () => (form.conteudos.trim() ? splitTopicLines(form.conteudos.trim()).length : 0),
+  const parsedContents = useMemo(
+    () => splitTopicLines(form.conteudos),
     [form.conteudos],
+  );
+  const topicLineCount = parsedContents.length;
+  const hasOversizedContent = parsedContents.some(
+    (content) => content.length > MAX_PLANNING_CONTENT_LENGTH,
   );
 
   const conteudosComBncc = useMemo(() => {
@@ -596,7 +603,10 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
   );
 
   const canGeneratePlanning =
-    conteudosPreenchido && selectedSkills.length > 0 && !loadingPlan;
+    conteudosPreenchido &&
+    !hasOversizedContent &&
+    selectedSkills.length > 0 &&
+    !loadingPlan;
 
   useEffect(() => {
     if (generatedPlanning) {
@@ -828,6 +838,13 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
 
     if (!conteudosText) {
       setError("Informe os conteúdos na caixa Conteúdos antes de sugerir BNCC.");
+      return;
+    }
+
+    if (hasOversizedContent) {
+      setError(
+        `Cada conteúdo deve ter no máximo ${MAX_PLANNING_CONTENT_LENGTH} caracteres.`,
+      );
       return;
     }
 
@@ -1204,6 +1221,13 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
 
     if (!conteudosText) {
       setError("Informe os conteúdos antes de gerar o planejamento.");
+      return;
+    }
+
+    if (hasOversizedContent) {
+      setError(
+        `Cada conteúdo deve ter no máximo ${MAX_PLANNING_CONTENT_LENGTH} caracteres.`,
+      );
       return;
     }
 
@@ -1841,16 +1865,31 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
                   spellCheck={false}
                   placeholder="Descreva os conteúdos, temas ou unidades que deseja trabalhar no planejamento."
                   className={HUD_SCROLLABLE_TEXTAREA_CLASS}
-                  aria-describedby="planejamentos-conteudos-hint"
+                  aria-describedby={
+                    hasOversizedContent
+                      ? "planejamentos-conteudos-hint planejamentos-conteudos-error"
+                      : "planejamentos-conteudos-hint"
+                  }
                 />
                 <span
                   id="planejamentos-conteudos-hint"
                   className="text-xs text-cyan-700/80"
                 >
-                  Texto livre — use o formato que preferir. A IA desdobra conteúdos amplos em
+                  Texto livre — vírgulas separam conteúdos na mesma linha; para manter vírgulas
+                  dentro de um conteúdo, coloque-o em uma linha própria. Cada conteúdo pode ter
+                  até {MAX_PLANNING_CONTENT_LENGTH} caracteres. A IA desdobra conteúdos amplos em
                   experiências de 1–4 períodos, alinhadas aos modelos oficiais.
                   {conteudosPreenchido ? " (preenchido)" : ""}
                 </span>
+                {hasOversizedContent ? (
+                  <span
+                    id="planejamentos-conteudos-error"
+                    role="alert"
+                    className="text-xs font-semibold text-rose-700"
+                  >
+                    Cada conteúdo deve ter no máximo {MAX_PLANNING_CONTENT_LENGTH} caracteres.
+                  </span>
+                ) : null}
               </label>
 
               <label className="grid gap-2">
@@ -1868,7 +1907,7 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  disabled={!conteudosPreenchido}
+                  disabled={!conteudosPreenchido || hasOversizedContent}
                   onClick={() => setWizardStep(2)}
                   className="pl-hud-btn rounded-xl px-5 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -1920,7 +1959,7 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
             ) : null}
 
             <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              <button type="button" onClick={suggestBncc} disabled={loadingBncc} className="pl-hud-btn-secondary rounded-xl px-5 py-3.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="button" onClick={suggestBncc} disabled={loadingBncc || hasOversizedContent} className="pl-hud-btn-secondary rounded-xl px-5 py-3.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60">
                 {loadingBncc ? "Carregando BNCC..." : "1. Carregar habilidades BNCC"}
               </button>
               <button
@@ -1928,9 +1967,11 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
                 onClick={generatePlanning}
                 disabled={!canGeneratePlanning}
                 title={
-                  !canGeneratePlanning && !loadingPlan
-                    ? "Selecione pelo menos uma habilidade BNCC antes de gerar."
-                    : undefined
+                  hasOversizedContent
+                    ? `Cada conteúdo deve ter no máximo ${MAX_PLANNING_CONTENT_LENGTH} caracteres.`
+                    : !canGeneratePlanning && !loadingPlan
+                      ? "Selecione pelo menos uma habilidade BNCC antes de gerar."
+                      : undefined
                 }
                 className="pl-hud-btn-generate rounded-full px-6 py-4 text-sm transition disabled:cursor-not-allowed disabled:opacity-50"
               >

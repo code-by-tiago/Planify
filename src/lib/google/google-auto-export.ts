@@ -131,7 +131,10 @@ export async function executeAutoGoogleExport(params: {
 
   if (needsOAuth) {
     saveProductExportPending({ ...params, html });
-    await startGoogleOAuth(params.returnTo, { selectAccount: true });
+    await startGoogleOAuth(params.returnTo, {
+      selectAccount: true,
+      scopePreset: params.product === "forms" ? "forms" : "drive",
+    });
     return "oauth_started";
   }
 

@@ -6,7 +6,10 @@ import {
   ensurePremiumSessionCookies,
   getCurrentAccessToken,
 } from "@/lib/auth/session-client";
-import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
+import {
+  getSupabaseBrowserClient,
+  isSupabaseBrowserConfigured,
+} from "@/lib/supabase/browser-client";
 import { releaseGoogleOAuthReturnLock } from "@/lib/google/google-export-resume";
 import { notifyGoogleStatusChanged } from "@/lib/google/google-status-events";
 
@@ -43,6 +46,10 @@ function buildLoginRedirect(destination: string, reason: "session_expired" | "au
 }
 
 async function resolveAccessTokenAfterOAuth(): Promise<string | null> {
+  if (!isSupabaseBrowserConfigured()) {
+    return null;
+  }
+
   const supabase = getSupabaseBrowserClient();
   const { data: sessionData } = await supabase.auth.getSession();
   let token = sessionData.session?.access_token || null;

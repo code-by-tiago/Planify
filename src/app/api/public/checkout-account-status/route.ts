@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findAuthUserByEmail } from "@/server/auth/find-user-by-email";
 import { getSupabaseAdminClient } from "@/server/supabase/admin-client";
-import { syncSubscriptionsForEmailFromStripe } from "@/server/stripe/webhook-service";
+import { syncCheckoutSessionToDatabase } from "@/server/stripe/webhook-service";
 import { validateCheckoutSessionForEmail } from "@/server/stripe/checkout-session-lookup";
 import {
   consumePublicApiRateLimit,
@@ -22,32 +21,42 @@ export type CheckoutAccountStatus =
   | "account_exists"
   | "subscription_pending";
 
-async function hasActiveSubscription(email: string): Promise<boolean> {
+async function hasActiveSubscription(
+  email: string,
+  customerId: string,
+  subscriptionId: string,
+): Promise<boolean> {
   const supabase = getSupabaseAdminClient();
 
-  const { data } = await (supabase as any)
+  const { data, error } = await (supabase as any)
     .from("subscriptions")
-    .select("id")
+    .select("id,current_period_end")
     .eq("stripe_customer_email", email)
+    .eq("stripe_customer_id", customerId)
+    .eq("stripe_subscription_id", subscriptionId)
     .in("status", ACTIVE_STATUSES)
+    .or(`current_period_end.is.null,current_period_end.gt.${new Date().toISOString()}`)
     .limit(1)
     .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
 
   return Boolean(data);
 }
 
 function buildStatusResponse(status: CheckoutAccountStatus) {
-  const hasAccount = status === "account_exists";
   const hasActiveSubscription =
-    status === "ready_to_activate" || status === "account_exists";
+    status === "ready_to_activate";
 
   return NextResponse.json({
     success: true,
     data: {
       status,
-      hasAccount,
+      hasAccount: false,
       hasActiveSubscription,
-      emailConfirmed: hasAccount,
+      emailConfirmed: false,
       readyToActivate: status === "ready_to_activate",
     },
   });
@@ -94,29 +103,28 @@ export async function GET(request: NextRequest) {
     }
 
     if (shouldSync) {
-      await syncSubscriptionsForEmailFromStripe(email);
+      await syncCheckoutSessionToDatabase(sessionId);
     }
 
-    const user = await findAuthUserByEmail(email);
-    if (user) {
-      return buildStatusResponse("account_exists");
-    }
-
-    const hasSubscription = await hasActiveSubscription(email);
+    const hasSubscription = await hasActiveSubscription(
+      email,
+      proof.summary.customerId,
+      proof.summary.subscriptionId,
+    );
     if (hasSubscription) {
       return buildStatusResponse("ready_to_activate");
     }
 
     return buildStatusResponse("subscription_pending");
   } catch (error) {
+    console.error("stripe.checkout-account-status.failed", {
+      errorName: error instanceof Error ? error.name : "unknown",
+    });
     return NextResponse.json(
       {
         success: false,
         error: {
-          message:
-            error instanceof Error
-              ? error.message
-              : "Não foi possível verificar a conta.",
+          message: "Não foi possível verificar esta sessão de compra. Tente novamente.",
         },
       },
       { status: 500 },

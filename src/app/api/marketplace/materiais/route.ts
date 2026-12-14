@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyPremiumAccess } from "../../../../server/auth/premium-access-service";
 import { resolveAdminAccess } from "../../../../server/auth/admin-access";
-import { isOwnerEmail } from "../../../../server/auth/owner-emails";
+import { resolveOwnerAccess } from "../../../../server/auth/owner-access";
 import { getSupabaseAdminClient } from "../../../../server/supabase/admin-client";
 import { resolveMarketplaceStoredMime } from "../../../../server/marketplace/marketplace-download";
 import {
@@ -108,47 +108,8 @@ function decodeJwtUserId(token: string | null) {
 }
 
 async function resolveOwnerByToken(token: string | null) {
-  if (!token) {
-    return {
-      authenticated: false,
-      isOwner: false,
-      email: "",
-      userId: "",
-    };
-  }
-
-  const jwtEmail = decodeJwtEmail(token);
-  const jwtUserId = decodeJwtUserId(token);
-
-  if (isOwnerEmail(jwtEmail)) {
-    return {
-      authenticated: true,
-      isOwner: true,
-      email: jwtEmail,
-      userId: jwtUserId,
-    };
-  }
-
-  try {
-    const supabase = getSupabaseAdminClient();
-    const { data } = await supabase.auth.getUser(token);
-    const email = String(data?.user?.email || "").trim().toLowerCase();
-    const userId = String(data?.user?.id || "").trim();
-
-    return {
-      authenticated: Boolean(email || userId),
-      isOwner: isOwnerEmail(email),
-      email,
-      userId,
-    };
-  } catch {
-    return {
-      authenticated: false,
-      isOwner: false,
-      email: "",
-      userId: "",
-    };
-  }
+  const owner = await resolveOwnerAccess(token);
+  return { ...owner, userId: owner.userId || "" };
 }
 
 /** Cookie ou Authorization Bearer (sessão Supabase no editor). */
@@ -210,7 +171,7 @@ async function resolveMarketplaceAccess(request: NextRequest) {
       "",
   ).trim();
 
-  const isOwner = Boolean(owner.isOwner || isOwnerEmail(email));
+  const isOwner = Boolean(owner.isOwner || premium.user?.isOwner);
   const authenticated = Boolean(
     premium.authenticated || admin.authenticated || owner.authenticated || email || userId,
   );

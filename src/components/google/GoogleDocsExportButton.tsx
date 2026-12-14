@@ -79,6 +79,10 @@ export function GoogleDocsExportButton({
       }}
       exportTitle="Exporta o documento para o Google Docs"
       pendingStorageKey={GOOGLE_DOCS_EXPORT_PENDING_KEY}
+      getOAuthOptions={() => ({
+        selectAccount: true,
+        scopePreset: "drive",
+      })}
       onExport={runExport}
       onStatus={onStatus}
       onExportError={onExportError}

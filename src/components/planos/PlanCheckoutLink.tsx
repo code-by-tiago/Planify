@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import type { BillingPlanKey } from "@/types/billing";
 
 type PlanCheckoutLinkProps = {
@@ -20,6 +21,10 @@ export function PlanCheckoutLink({
   const [href, setHref] = useState(`/api/stripe/checkout?plan=${planKey}`);
 
   useEffect(() => {
+    if (!isSupabaseBrowserConfigured()) {
+      return;
+    }
+
     void getSupabaseBrowserClient()
       .auth.getSession()
       .then(({ data }) => {

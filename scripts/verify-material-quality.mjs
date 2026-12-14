@@ -1244,6 +1244,22 @@ function testUnifiedQualityGate() {
   assert.equal(critical.pass, false);
   assert.equal(critical.code, "critical_issues");
 
+  const planningStructureIssues = [
+    "A matriz deve ter exatamente uma aula por conteudo informado (2); recebeu 1.",
+    "A soma de periodos (3) deve ser igual a carga horaria (4).",
+    "Preencha objetivos, metodologia, materiais, recursos, etapas, avaliacao e evidencias em cada linha da matriz (1 linha(s) incompleta(s)).",
+    "1 linha(s) sem habilidade BNCC vinculada as selecionadas.",
+  ];
+  for (const issue of planningStructureIssues) {
+    const assessment = assessUnifiedQualityGate({
+      qualityScore: 95,
+      qualityIssues: [issue],
+    });
+    assert.equal(isCriticalQualityIssue(issue), true, issue);
+    assert.equal(assessment.pass, false, issue);
+    assert.equal(assessment.code, "critical_issues", issue);
+  }
+
   assert.equal(passesExportQualityGate(null, []), true);
   assert.equal(passesExportQualityGate(70, ["pendência"]), false);
 }

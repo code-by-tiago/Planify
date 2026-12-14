@@ -4,8 +4,113 @@ test.describe("Planify smoke", () => {
   test("landing page loads", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveTitle(/Plataforma educacional|Planify/i);
+    await expect(
+      page.getByRole("heading", { name: /mais clareza para planejar/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /da intenção à aula, em três passos/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /um espaço para cada parte do trabalho/i }),
+    ).toBeVisible();
+    await expect(page.getByText("Prova real em sala")).toHaveCount(0);
+    await expect(page.getByTestId("hero-planning-demo")).toBeVisible();
+    await expect(page.getByLabel("Escolha uma demonstração")).toBeVisible();
+    await expect(page.locator("#professores video")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /entrar com google/i }),
+    ).toHaveCount(0);
+    const demoLink = page.getByRole("link", { name: /começar demonstração/i });
+    await expect(demoLink).toHaveAttribute(
+      "href",
+      "/testar-planejamento?exemplo=leitura-6ano",
+    );
+    await page.getByLabel("Escolha uma demonstração").selectOption("ciencias-7ano");
+    await expect(demoLink).toHaveAttribute(
+      "href",
+      "/testar-planejamento?exemplo=ciencias-7ano",
+    );
     await expect(page.getByRole("link", { name: /entrar/i }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /^contato$/i }).first()).toBeVisible();
+  });
+
+  test("planning demo opens without login and starts with an editable example", async ({ page }) => {
+    await page.goto("/testar-planejamento?exemplo=leitura-6ano");
+    await expect(page).toHaveURL(/\/testar-planejamento\?exemplo=leitura-6ano/);
+    await expect(
+      page.getByText("Demonstração grátis, sem cadastro", { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByText(/Exemplo pronto para explorar/i)).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: /conteúdos/i }),
+    ).toHaveValue(/Leitura e interpretação de crônicas/);
+    await expect(
+      page.getByRole("heading", { name: /bem-vindo de volta/i }),
+    ).toHaveCount(0);
+  });
+
+  test("hero demo presets populate the matching planning context", async ({ page }) => {
+    const presets = [
+      { id: "ciencias-7ano", component: "Ciências", topic: "Ecossistemas brasileiros" },
+      {
+        id: "matematica-6ano",
+        component: "Matemática",
+        topic: "Frações e números racionais",
+      },
+    ] as const;
+
+    for (const preset of presets) {
+      await page.goto(`/testar-planejamento?exemplo=${preset.id}`);
+      await expect(
+        page.getByRole("combobox", { name: "Componente curricular" }),
+      ).toHaveValue(preset.component);
+      await expect(
+        page.getByRole("textbox", { name: /conteúdos/i }),
+      ).toHaveValue(new RegExp(preset.topic));
+    }
+  });
+
+  test("BNCC suggestions stay compact and reveal the full catalog on demand", async ({ page }) => {
+    const skills = Array.from({ length: 5 }, (_, index) => ({
+      id: `skill-${index + 1}`,
+      codigo: `TEST-SKILL-0${index + 1}`,
+      descricao: `Habilidade oficial de Língua Portuguesa para leitura e produção textual ${index + 1}.`,
+      conteudo: "Leitura e interpretação de crônicas",
+      score: 20 - index,
+      relevanceScore: 20 - index,
+      compatibilidade: "alta",
+    }));
+
+    await page.route("**/api/public/planning-trial/sugerir-bncc", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          conteudos: [
+            {
+              conteudo: "Leitura e interpretação de crônicas",
+              catalogo: skills,
+              recomendadas: skills,
+              habilidades: skills,
+              meta: { catalogTotal: 5, recommendedTotal: 5 },
+            },
+          ],
+        }),
+      });
+    });
+
+    await page.goto("/testar-planejamento?exemplo=leitura-6ano");
+    await expect(
+      page.getByRole("textbox", { name: /conteúdos/i }),
+    ).toHaveValue(/Leitura e interpretação de crônicas/);
+    await page.getByRole("button", { name: "Continuar para BNCC" }).click();
+    await page.getByRole("button", { name: /Carregar habilidades BNCC/i }).click();
+
+    await expect(page.locator('input[id^="bncc-skill-"]')).toHaveCount(3);
+    await page.getByRole("button", { name: "Ver mais 2 recomendações" }).click();
+    await expect(page.locator('input[id^="bncc-skill-"]')).toHaveCount(5);
+    await expect(page.getByText("Selecionar as 3 principais")).toBeVisible();
   });
 
   test("login page renders form", async ({ page }) => {
@@ -13,6 +118,9 @@ test.describe("Planify smoke", () => {
     await expect(page.getByRole("heading", { name: /bem-vindo de volta/i })).toBeVisible();
     await expect(page.locator('input[type="email"], input[name="email"]').first()).toBeVisible();
     await expect(page.getByRole("button", { name: /entrar como/i }).first()).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /entrar com google/i }),
+    ).toHaveCount(0);
   });
 
   test("activation without checkout session offers existing-account login", async ({ page }) => {

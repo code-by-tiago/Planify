@@ -16,7 +16,7 @@ export const HERO_SHOWCASE_CARDS = [
   {
     id: "planejamento",
     src: "/marketing/hero-cards/planejamento-bncc.png",
-    alt: "Planejamento BNCC em minutos — matriz anual pronta para exportar",
+    alt: "Planejamento BNCC em minutos, com matriz anual pronta para exportar",
   },
   {
     id: "provas",
@@ -26,12 +26,12 @@ export const HERO_SHOWCASE_CARDS = [
   {
     id: "atividades",
     src: "/marketing/hero-cards/atividades-ludicas.png",
-    alt: "Atividades lúdicas em segundos — cruzadinhas e jogos pedagógicos",
+    alt: "Atividades lúdicas em segundos, com cruzadinhas e jogos pedagógicos",
   },
   {
     id: "pei",
     src: "/marketing/hero-cards/pei-inclusao.png",
-    alt: "Documentos de inclusão — PEI detalhado e alinhado à BNCC",
+    alt: "Documentos de inclusão, com PEI detalhado e alinhado à BNCC",
   },
 ] as const;
 
@@ -85,78 +85,59 @@ export type CreateOptionId = (typeof CREATE_OPTIONS)[number]["id"];
 export const RESOURCES = [
   {
     title: "BNCC local",
+    category: "Currículo",
     description:
       "Base com 1.487 habilidades da BNCC mapeadas por etapa, ano/série e componente, sugeridas automaticamente para você revisar.",
     icon: "checkCircle" as const,
   },
   {
     title: "Biblioteca",
+    category: "Organização",
     description:
       "Salve, organize e reabra planejamentos e materiais que você já gerou ou importou no painel.",
     icon: "library" as const,
   },
   {
     title: "Comunidade",
+    category: "Colaboração",
     description:
       "Publique materiais e reutilize modelos compartilhados por outros professores da plataforma.",
     icon: "market" as const,
   },
   {
     title: "Exportação Google",
+    category: "Compartilhamento",
     description:
-      "Envie ao Google Docs, salve no Drive e publique no Classroom apos revisar.",
+      "Exporte para Google Docs e Drive, ou compartilhe pelo Classroom depois de revisar.",
     icon: "download" as const,
   },
 ];
 
-export const INTEGRATION_FEATURES = [
-  {
-    title: "Integração com Google Workspace",
-    description:
-      "Servico de exportacao para Google Docs, Google Drive e abertura segura do Google Classroom.",
-  },
-  {
-    title: "Onboarding e Treinamento Institucional",
-    description:
-      "Implementação assistida e treinamento dedicado para escolas que adotam a plataforma em nível corporativo.",
-  },
-] as const;
-
 export const COMPARISON_ROWS = [
   {
-    topic: "Tempo de planejamento",
-    without: "Horas em planilhas e cópias de anos anteriores",
-    with: "Minutos com estrutura pedagógica pronta para revisar",
+    topic: "Planejamento",
+    without: "Recomeçar do zero em cada aula.",
+    with: "Organizar etapas e objetivos com apoio da BNCC.",
   },
   {
-    topic: "Alinhamento à BNCC",
-    without: "Busca manual de habilidades e risco de desalinhamento",
-    with: "Habilidades sugeridas por etapa, ano e componente",
+    topic: "Criação",
+    without: "Alternar entre várias ferramentas e documentos.",
+    with: "Criar materiais no mesmo ambiente.",
   },
   {
-    topic: "Exportação Google Docs",
-    without: "Formatação manual, quebras de layout e retrabalho",
-    with: "Documento profissional pronto para imprimir ou compartilhar",
+    topic: "Revisão",
+    without: "Ajustar o arquivo só depois de exportar.",
+    with: "Editar antes de imprimir ou compartilhar.",
   },
   {
-    topic: "Editor integrado",
-    without: "Várias ferramentas desconectadas para criar e ajustar",
-    with: "Gere, edite e finalize no mesmo painel",
-  },
-  {
-    topic: "Google Classroom",
-    without: "Download, upload e publicação em etapas separadas",
-    with: "Escolha turmas reais e publique apos revisar",
-  },
-  {
-    topic: "Consistência pedagógica",
-    without: "Cada professor com formato e padrão diferente",
-    with: "Estrutura uniforme, fácil de revisar em equipe",
+    topic: "Organização",
+    without: "Procurar versões em diferentes lugares.",
+    with: "Retomar materiais salvos no painel.",
   },
 ] as const;
 
 export const FINAL_BENEFITS = [
-  { label: "Pagamento seguro", icon: "lock" as const },
-  { label: "Acesso imediato", icon: "spark" as const },
-  { label: "Uso ilimitado", icon: "checkCircle" as const },
+  { label: "Alinhado à BNCC", icon: "book" as const },
+  { label: "Materiais editáveis", icon: "spark" as const },
+  { label: "Você revisa antes de usar", icon: "checkCircle" as const },
 ];

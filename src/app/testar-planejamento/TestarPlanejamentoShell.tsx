@@ -38,11 +38,11 @@ export function TestarPlanejamentoShell() {
       <div className="border-b border-cyan-100 bg-gradient-to-r from-cyan-50 to-blue-50 px-4 py-3 sm:px-8">
         <div className="mx-auto max-w-7xl text-center sm:text-left">
           <p className="text-sm font-bold text-cyan-900">
-            Teste gratuito · 1 pacote por dispositivo (anual + trimestres coerentes)
+            Demonstração grátis, sem cadastro · 1 pacote por dispositivo
           </p>
           <p className="mt-1 text-xs font-medium text-cyan-800/80">
-            Gere o anual e visualize os trimestres extraídos da mesma matriz. Assine
-            para baixar DOCX, editar e exportar.
+            Experimente com um exemplo editável ou informe seu próprio tema. Gere o anual
+            e visualize os trimestres da mesma matriz. Assine para baixar DOCX, editar e exportar.
           </p>
         </div>
       </div>

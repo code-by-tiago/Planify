@@ -22,7 +22,6 @@ import {
   ensurePremiumSessionCookies,
   requestPasswordReset,
   setPasswordForVerifiedSignup,
-  signInWithGoogle,
   signInAndSyncPremiumAccess,
 } from "@/lib/auth/session-client";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
@@ -124,7 +123,7 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
       return "Confirme o e-mail que enviamos. Se você já pagou, o plano será liberado automaticamente ao entrar.";
     }
     if (sessaoExpirada) {
-      return "Sua sessão expirou durante a conexão com o Google. Entre novamente para voltar ao editor.";
+      return "Sua sessão expirou. Entre novamente para voltar ao editor.";
     }
     return "";
   });
@@ -259,22 +258,6 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
       );
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleGoogleSignIn() {
-    setLoading(true);
-    setMessage("");
-
-    try {
-      await signInWithGoogle(safeRedirect || "/dashboard");
-    } catch (error) {
-      setLoading(false);
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível iniciar o acesso com o Google.",
-      );
     }
   }
 
@@ -568,18 +551,6 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
               </button>
             </form>
             )}
-
-            <div className="mt-4">
-              <button
-                type="button"
-                onClick={() => void handleGoogleSignIn()}
-                disabled={loading}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-[#0A192F] transition hover:border-[#26C6DA] hover:bg-[#F0F9FA] disabled:cursor-wait disabled:opacity-60"
-              >
-                <PlanifyIcon name="spark" className="h-4 w-4 text-[#26C6DA]" />
-                {loading ? "Abrindo acesso Google..." : "Entrar com Google"}
-              </button>
-            </div>
 
             <div className="mt-6 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-100 bg-cyan-50/80 px-4 py-3">

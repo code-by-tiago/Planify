@@ -18,7 +18,23 @@ for (const viewport of viewports) {
       if (viewport && viewport.width < 768) {
         await page.getByRole("button", { name: "Abrir menu" }).click();
       }
+      await expect(
+        page.getByRole("heading", { name: /mais clareza para planejar/i }),
+      ).toBeVisible();
+      await expect(page.getByTestId("hero-planning-demo")).toBeVisible();
+      await expect(page.getByLabel("Escolha uma demonstração")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /entrar com google/i }),
+      ).toHaveCount(0);
       await expect(page.getByRole("link", { name: /entrar/i }).first()).toBeVisible();
+      const landingViewport = page.viewportSize();
+      if (landingViewport) {
+        const documentWidth = await page.locator("body").evaluate((body) => body.scrollWidth);
+        expect(
+          documentWidth,
+          "landing should not overflow horizontally",
+        ).toBeLessThanOrEqual(landingViewport.width);
+      }
 
       await page.goto("/login");
       await expect(
@@ -27,6 +43,16 @@ for (const viewport of viewports) {
       await expect(
         page.locator('input[type="email"], input[name="email"]').first(),
       ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /entrar com google/i }),
+      ).toHaveCount(0);
+      const loginViewport = page.viewportSize();
+      if (loginViewport) {
+        const documentWidth = await page.locator("body").evaluate((body) => body.scrollWidth);
+        expect(documentWidth, "login should not overflow horizontally").toBeLessThanOrEqual(
+          loginViewport.width,
+        );
+      }
     });
 
     test("public tool routes respond without server error", async ({ page }) => {

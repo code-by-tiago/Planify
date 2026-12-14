@@ -1,4 +1,4 @@
-/** Design tokens — landing mockup (#26C6DA / #0A192F / #F0F9FA). */
+/** Design tokens da landing (#26C6DA / #0A192F / #F0F9FA). */
 
 export const ppTeal = "#26C6DA";
 export const ppNavy = "#0A192F";

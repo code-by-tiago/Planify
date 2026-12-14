@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { TestarPlanejamentoShell } from "./TestarPlanejamentoShell";
 
 export const metadata: Metadata = {
-  title: "Testar planejamento grátis | Planify",
+  title: "Teste um planejamento grátis, sem cadastro | Planify",
   description:
-    "Gere um pacote de teste BNCC (anual + trimestres coerentes), visualize os documentos completos e conheça o Planify Pro.",
+    "Experimente um planejamento alinhado à BNCC sem criar conta. Revise as habilidades sugeridas e conheça o Planify Pro.",
 };
 
 export default function TestarPlanejamentoPage() {

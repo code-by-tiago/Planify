@@ -81,11 +81,14 @@ export function LandingHeader() {
               <Link href="/contato" className={`${navLinkClass} hidden md:inline-flex`}>
                 Contato
               </Link>
+              <Link href="/planos" className={`${navLinkClass} hidden md:inline-flex`}>
+                Planos
+              </Link>
               <Link href="/login" className={`${navLinkClass} hidden sm:inline-flex`}>
                 Entrar
               </Link>
-              <Link href="/planos" className={ppBtnPrimarySm}>
-                Começar agora
+              <Link href="/testar-planejamento?exemplo=leitura-6ano" className={ppBtnPrimarySm}>
+                Testar grátis
               </Link>
             </>
           )}
@@ -130,6 +133,13 @@ export function LandingHeader() {
               className="rounded-xl px-4 py-3 text-base font-semibold text-slate-800 hover:bg-cyan-50"
             >
               Contato e suporte
+            </Link>
+            <Link
+              href="/planos"
+              onClick={() => setOpen(false)}
+              className="rounded-xl px-4 py-3 text-base font-semibold text-slate-800 hover:bg-cyan-50"
+            >
+              Planos
             </Link>
             <Link
               href="/login"

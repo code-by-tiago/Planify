@@ -1,40 +1,75 @@
+import { PlanifyIcon } from "@/components/pro/PlanifyIcons";
 import { ppEyebrow } from "./theme";
 
 const STEPS = [
   {
     number: "01",
-    title: "Escolha etapa, ano e disciplina",
-    description: "Os mesmos campos do painel, para a IA acertar o nível e o componente.",
+    label: "Defina o contexto",
+    title: "Comece pelo que sua turma precisa",
+    description: "Informe etapa, ano, disciplina e objetivo da aula.",
+    icon: "book" as const,
   },
   {
     number: "02",
-    title: "Digite o tema e gere a lista",
-    description: "Exercícios variados, alinhados à BNCC, prontos para revisar e imprimir.",
+    label: "Crie com apoio",
+    title: "Estruture o material com a BNCC",
+    description: "Use sugestões curriculares para organizar conteúdos e atividades.",
+    icon: "spark" as const,
   },
   {
     number: "03",
-    title: "Baixe o PDF ou assine",
-    description: "Imprima a lista ou assine para remover o rodapé e gerar materiais ilimitados.",
+    label: "Revise e finalize",
+    title: "Ajuste antes de levar para a turma",
+    description: "Edite o material e escolha como imprimir ou compartilhar.",
+    icon: "checkCircle" as const,
   },
 ] as const;
 
 export function LandingProcessSteps() {
   return (
-    <section id="como-funciona" className="scroll-mt-24 bg-white px-5 py-16 sm:px-8 sm:py-20">
-      <div className="mx-auto max-w-5xl">
-        <p className={`${ppEyebrow} text-center`}>Como funciona</p>
+    <section
+      id="como-funciona"
+      className="scroll-mt-24 bg-white px-5 py-16 sm:px-8 sm:py-24"
+      aria-labelledby="process-steps-title"
+    >
+      <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className={ppEyebrow}>Como funciona</p>
+          <h2
+            id="process-steps-title"
+            className="mt-3 font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-tight text-[#0A192F] sm:text-4xl"
+          >
+            Da intenção à aula, em três passos
+          </h2>
+          <p className="mt-4 text-base font-medium leading-7 text-slate-600">
+            Um fluxo direto para transformar o tema da aula em um material que você pode revisar.
+          </p>
+        </div>
 
-        <div className="mt-10 grid gap-10 sm:grid-cols-3 sm:gap-8">
+        <div className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
           {STEPS.map((step) => (
-            <div key={step.number}>
-              <p className="font-[family-name:var(--font-display)] text-3xl font-extrabold text-slate-200">
-                {step.number}
+            <article
+              key={step.number}
+              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_8px_24px_rgba(10,25,47,0.04)] transition duration-200 hover:-translate-y-1 hover:border-[#26C6DA]/60 hover:shadow-[0_18px_40px_rgba(10,25,47,0.09)] sm:p-7"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F0F9FA] text-[#0A6B83] transition group-hover:bg-[#26C6DA]/15">
+                  <PlanifyIcon name={step.icon} className="h-5 w-5" />
+                </span>
+                <span className="font-[family-name:var(--font-display)] text-3xl font-black tracking-tight text-slate-100">
+                  {step.number}
+                </span>
+              </div>
+              <p className="mt-7 text-xs font-extrabold uppercase tracking-[0.16em] text-[#087E91]">
+                {step.label}
               </p>
-              <h3 className="mt-3 text-lg font-extrabold text-[#0A192F]">{step.title}</h3>
-              <p className="mt-2 text-sm font-medium leading-6 text-slate-500">
+              <h3 className="mt-2 text-xl font-extrabold leading-snug text-[#0A192F]">
+                {step.title}
+              </h3>
+              <p className="mt-3 text-sm font-medium leading-6 text-slate-600">
                 {step.description}
               </p>
-            </div>
+            </article>
           ))}
         </div>
       </div>

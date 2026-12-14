@@ -50,6 +50,7 @@ import {
   getPlanningTrialBnccSuggestUrl,
   requestPlanningTrialGeneration,
 } from "@/lib/planejamentos/planning-trial-client";
+import { PLANNING_TRIAL_DEMO_PRESETS } from "@/lib/planejamentos/planning-trial-demo-presets";
 import { savePlanningTrialDocument, readPlanningTrialDocument, clearPlanningTrialDocument } from "@/lib/planejamentos/planning-trial-storage";
 import {
   buildPlanningTrialStoredDocument,
@@ -459,6 +460,7 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
   const [abrirEditorAutomatico, setAbrirEditorAutomatico] = useState(true);
   const [wizardStep, setWizardStep] = useState<PlanningWizardStep>(1);
   const [trialLimited, setTrialLimited] = useState(false);
+  const [trialExampleLoaded, setTrialExampleLoaded] = useState(false);
 
   const bnccSuggestUrl = trialMode
     ? getPlanningTrialBnccSuggestUrl()
@@ -514,6 +516,32 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
       setQualityIssues(stored.qualityIssues);
     }
     setWizardStep(3);
+  }, [trialMode]);
+
+  useEffect(() => {
+    if (!trialMode || readPlanningTrialDocument()) return;
+
+    const exampleId = new URLSearchParams(window.location.search).get("exemplo");
+    const example = PLANNING_TRIAL_DEMO_PRESETS.find(
+      (preset) => preset.id === exampleId,
+    );
+    if (!example) return;
+
+    setForm((current) => ({
+      ...current,
+      escola: "",
+      professor: "",
+      etapa: example.etapa,
+      anoSerie: example.anoSerie,
+      areaConhecimento: example.areaConhecimento,
+      componenteCurricular: example.componenteCurricular,
+      cargaHoraria: example.cargaHoraria,
+      conteudos: example.conteudos.join("\n"),
+      objetivos: example.objetivos,
+      observacoes: "",
+    }));
+    setTrialExampleLoaded(true);
+    setStatus(`Exemplo ${example.resumo} carregado. Você pode ajustar os dados antes de continuar.`);
   }, [trialMode]);
 
   useEffect(() => {
@@ -1653,6 +1681,16 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
               title="Planejamento"
               description="Sugira habilidades por conteúdo, gere a matriz pedagógica com IA e exporte com os modelos oficiais anual/trimestral."
             />
+          </div>
+        ) : null}
+
+        {trialMode && trialExampleLoaded ? (
+          <div
+            role="status"
+            className="mb-4 rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-medium text-cyan-950"
+          >
+              Exemplo pronto para explorar. Revise os dados e escolha as habilidades BNCC
+              compatíveis antes de gerar. Não é necessário criar conta.
           </div>
         ) : null}
 

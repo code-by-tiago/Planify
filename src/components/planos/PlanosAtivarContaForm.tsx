@@ -12,6 +12,7 @@ import {
 import {
   activateAccountAfterPayment,
   requestPasswordReset,
+  signInAndSyncPremiumAccess,
 } from "@/lib/auth/session-client";
 
 type Mode = "create" | "login";
@@ -30,10 +31,11 @@ export function PlanosAtivarContaForm({
   onActivated,
   recoveryMode = false,
 }: PlanosAtivarContaFormProps) {
-  const [mode, setMode] = useState<Mode>("create");
+  const [mode, setMode] = useState<Mode>(
+    recoveryMode && !sessionId ? "login" : "create",
+  );
   const [email, setEmail] = useState(checkoutEmail || "");
   const [senha, setSenha] = useState("");
-  const [confirmarSenha, setConfirmarSenha] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [hasAccount, setHasAccount] = useState<boolean | null>(null);
@@ -41,6 +43,7 @@ export function PlanosAtivarContaForm({
     null,
   );
   const [statusLoading, setStatusLoading] = useState(false);
+  const [verificationPending, setVerificationPending] = useState(false);
 
   const effectiveSessionId = sessionId?.trim() || null;
 
@@ -103,29 +106,33 @@ export function PlanosAtivarContaForm({
     setMessage("");
 
     const normalizedEmail = email.trim();
-    if (!normalizedEmail || !senha.trim()) {
-      setMessage("Informe e-mail e senha.");
+    if (!normalizedEmail || (mode === "login" && !senha.trim())) {
+      setMessage(mode === "login" ? "Informe e-mail e senha." : "Informe o e-mail do pagamento.");
       return;
     }
 
-    if (mode === "create" && senha !== confirmarSenha) {
-      setMessage("As senhas não coincidem.");
-      return;
-    }
-
-    if (mode === "create" && senha.length < 8) {
-      setMessage("A senha deve ter pelo menos 8 caracteres.");
+    if (mode === "create" && !effectiveSessionId) {
+      setMessage(
+        "Para criar uma conta, informe a sessão da compra. Se não a tiver, fale com o suporte para validar seu pagamento.",
+      );
       return;
     }
 
     setLoading(true);
 
     try {
-      const result = await activateAccountAfterPayment({
-        email: normalizedEmail,
-        password: senha,
-        sessionId: effectiveSessionId,
-      });
+      const result =
+        mode === "login"
+          ? await signInAndSyncPremiumAccess({
+              email: normalizedEmail,
+              password: senha,
+              redirectTo: "/dashboard",
+              requirePremium: false,
+            })
+          : await activateAccountAfterPayment({
+              email: normalizedEmail,
+              sessionId: effectiveSessionId,
+            });
 
       setMessage(result.message);
 
@@ -134,6 +141,7 @@ export function PlanosAtivarContaForm({
       }
 
       if (result.needsEmailConfirmation) {
+        setVerificationPending(true);
         return;
       }
 
@@ -175,15 +183,17 @@ export function PlanosAtivarContaForm({
         {recoveryMode ? "Ativação da conta" : "Passo 2 de 2"}
       </p>
       <h2 className="mt-2 text-xl font-black text-slate-950">
-        {mode === "create" ? "Crie sua senha de acesso" : "Entre na sua conta"}
+        {mode === "create" ? "Confirme seu e-mail" : "Entre na sua conta"}
       </h2>
       <p className="mt-2 text-sm font-medium leading-6 text-slate-600">
-        {mode === "create"
+        {verificationPending
+          ? "Confirme o endereço de e-mail para provar que você controla esta caixa de entrada."
+          : mode === "create"
           ? hasActiveSubscription
-            ? "Encontramos sua assinatura ativa. Defina a senha com o mesmo e-mail usado no pagamento."
+            ? "Encontramos sua assinatura ativa. Enviaremos um link para confirmar que você controla este e-mail; depois, você poderá definir sua senha."
             : recoveryMode
-              ? "Use o mesmo e-mail informado no pagamento. Vamos localizar sua assinatura automaticamente para liberar a criação da senha."
-              : "Use o mesmo e-mail informado no pagamento. Se o pagamento acabou de ser feito, aguarde alguns segundos e tente novamente."
+              ? "A criação de conta exige a sessão válida do checkout. Se já tem conta, entre; se perdeu a sessão, fale com o suporte."
+              : "Use o mesmo e-mail informado no pagamento. Confirme o endereço pelo link enviado antes de definir sua senha."
           : "Já existe conta com este e-mail. Entre com sua senha para liberar o plano pago."}
       </p>
 
@@ -195,7 +205,7 @@ export function PlanosAtivarContaForm({
 
       {hasActiveSubscription && !hasAccount && mode === "create" ? (
         <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-          Pagamento confirmado para este e-mail. Crie sua senha abaixo.
+          Pagamento confirmado para este e-mail. Confirme o endereço para continuar.
         </div>
       ) : null}
 
@@ -213,42 +223,27 @@ export function PlanosAtivarContaForm({
             autoComplete="email"
             className={`${ppInput} ${checkoutEmail ? "bg-slate-50 text-slate-600" : ""}`}
           />
-          {recoveryMode && !sessionId ? (
+          {recoveryMode && !sessionId && mode === "create" ? (
             <span className="mt-2 block text-xs font-semibold text-slate-500">
-              Não precisa informar código: usamos seu e-mail para localizar a assinatura.
+              A sessão do checkout é necessária para ativar uma conta nova.
             </span>
           ) : null}
         </label>
 
-        <label className="block">
-          <span className="mb-2 block text-sm font-bold text-slate-700">
-            {mode === "create" ? "Criar senha" : "Senha"}
-          </span>
-          <input
-            type="password"
-            value={senha}
-            onChange={(event) => setSenha(event.target.value)}
-            required
-            minLength={8}
-            autoComplete={mode === "create" ? "new-password" : "current-password"}
-            className={ppInput}
-            placeholder="Mínimo 8 caracteres"
-          />
-        </label>
-
-        {mode === "create" ? (
+        {mode === "login" ? (
           <label className="block">
             <span className="mb-2 block text-sm font-bold text-slate-700">
-              Confirmar senha
+              Senha
             </span>
             <input
               type="password"
-              value={confirmarSenha}
-              onChange={(event) => setConfirmarSenha(event.target.value)}
+              value={senha}
+              onChange={(event) => setSenha(event.target.value)}
               required
-              minLength={8}
-              autoComplete="new-password"
+              minLength={6}
+              autoComplete="current-password"
               className={ppInput}
+              placeholder="Sua senha"
             />
           </label>
         ) : null}
@@ -267,16 +262,34 @@ export function PlanosAtivarContaForm({
         ) : null}
 
         {message ? (
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold leading-6 text-slate-700">
+            <div
+              className={`rounded-2xl border px-4 py-3 text-sm font-semibold leading-6 ${
+                verificationPending
+                  ? "border-amber-200 bg-amber-50 text-amber-900"
+                  : "border-slate-200 bg-slate-50 text-slate-700"
+              }`}
+            >
             {message}
           </div>
         ) : null}
 
-        <button type="submit" disabled={loading} className={`${ppBtnPrimary} w-full`}>
+          <button
+            type="submit"
+            disabled={
+              loading ||
+              verificationPending ||
+              (mode === "create" && !effectiveSessionId)
+            }
+            className={`${ppBtnPrimary} w-full`}
+          >
           {loading
             ? "Ativando..."
+              : verificationPending
+                ? "Confirme pelo e-mail"
+              : mode === "create" && !effectiveSessionId
+                ? "Sessão da compra necessária"
             : mode === "create"
-              ? "Criar senha e entrar"
+                ? "Enviar link de confirmação"
               : "Entrar e abrir o painel"}
           <PlanifyIcon name="arrowRight" className="h-4 w-4" />
         </button>

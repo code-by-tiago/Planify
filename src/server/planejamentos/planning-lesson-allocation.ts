@@ -1,6 +1,7 @@
 import {
   OFFICIAL_MAX_PERIODS_PER_ROW,
 } from "./planning-official-contract";
+import { splitTopicLines } from "@/lib/bncc/split-topic-lines";
 
 export type PlanningAllocationPayload = {
   tipoPlanejamento?: string;
@@ -42,10 +43,7 @@ function splitPayloadContents(value: unknown): string[] {
     return value.flatMap((item) => splitPayloadContents(item));
   }
 
-  return normalizeText(value)
-    .split(/\r?\n|;/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  return splitTopicLines(String(value ?? ""));
 }
 
 function contentKey(value: unknown): string {

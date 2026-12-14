@@ -15,17 +15,22 @@ test.describe("Planify smoke", () => {
     await expect(page.getByRole("button", { name: /entrar como/i }).first()).toBeVisible();
   });
 
-  test("paid customer activation page shows password creation form", async ({ page }) => {
+  test("activation without checkout session offers existing-account login", async ({ page }) => {
     await page.goto("/planos/ativar");
     await expect(
       page.getByRole("heading", { name: "Ative sua conta com o e-mail do pagamento." }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Crie sua senha de acesso" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entre na sua conta" })).toBeVisible();
     await expect(page.locator('input[type="email"]')).toBeVisible();
-    await expect(page.locator('input[type="password"]')).toHaveCount(2);
+    await expect(page.locator('input[type="password"]')).toHaveCount(1);
     await expect(page.getByText("Código da sessão")).toHaveCount(0);
     await expect(page.getByText("session_id=")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Criar senha e entrar" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Entrar e abrir o painel" })).toBeVisible();
+    await page.getByRole("button", { name: "Criar senha" }).click();
+    await expect(page.getByRole("heading", { name: "Confirme seu e-mail" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Sessão da compra necessária" }),
+    ).toBeDisabled();
   });
 
   test("protected route redirects unauthenticated users", async ({ page }) => {
@@ -108,7 +113,7 @@ test.describe("Planify smoke", () => {
   test("plans page presents the complete Professor offer", async ({ page }) => {
     await page.goto("/planos");
     await expect(
-      page.getByRole("heading", { name: "Menos tempo montando. Mais tempo ensinando." }),
+      page.getByRole("heading", { name: "Menos tempo elaborando. Mais tempo ensinando." }),
     ).toBeVisible();
     await expect(page.getByText("Planify Professor", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Assinar agora" })).toBeVisible();

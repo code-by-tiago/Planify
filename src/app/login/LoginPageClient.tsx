@@ -21,9 +21,11 @@ import {
 import {
   ensurePremiumSessionCookies,
   requestPasswordReset,
+  setPasswordForVerifiedSignup,
   signInWithGoogle,
   signInAndSyncPremiumAccess,
 } from "@/lib/auth/session-client";
+import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { landingPublicToolCount } from "@/lib/pro/teachyLanding";
 
 type LoginPortal = "escola" | "professor";
@@ -102,10 +104,19 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
   const safeRedirect = sanitizeInternalRedirect(redirectParam);
   const premiumRequired = initialSearchParams.premium === "required";
   const cadastroConfirmar = initialSearchParams.cadastro === "confirmar";
+  const cadastroDefinirSenha = initialSearchParams.cadastro === "definir-senha";
   const sessaoExpirada = initialSearchParams.sessao_expirada === "1";
 
   const [email, setEmail] = useState(() => initialSearchParams.email?.trim() ?? "");
   const [senha, setSenha] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+  const [signupPasswordConfirmation, setSignupPasswordConfirmation] = useState("");
+  const [signupPasswordMessage, setSignupPasswordMessage] = useState("");
+  const [signupPasswordLoading, setSignupPasswordLoading] = useState(false);
+  const [verifiedSignupEmail, setVerifiedSignupEmail] = useState<string | null>(null);
+  const [signupSessionChecking, setSignupSessionChecking] = useState(
+    cadastroDefinirSenha,
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(() => {
@@ -126,9 +137,73 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
   }, [premiumRequired]);
 
   useEffect(() => {
+    if (!cadastroDefinirSenha) return;
+
+    let active = true;
+
+    async function checkVerifiedSignupSession() {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
+
+        if (sessionError) throw sessionError;
+        if (!session?.access_token) {
+          if (active) {
+            setSignupPasswordMessage(
+              "Abra o link de confirmação enviado ao seu e-mail neste navegador para definir sua senha.",
+            );
+          }
+          return;
+        }
+
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser(session.access_token);
+
+        if (userError) throw userError;
+        if (!user?.email_confirmed_at || !user.email) {
+          if (active) {
+            setSignupPasswordMessage(
+              "O endereço ainda não foi confirmado. Abra o link recebido por e-mail antes de definir a senha.",
+            );
+          }
+          return;
+        }
+
+        if (active) {
+          setVerifiedSignupEmail(user.email);
+          setEmail(user.email);
+          setSignupPasswordMessage("");
+        }
+      } catch (error) {
+        if (active) {
+          setSignupPasswordMessage(
+            error instanceof Error
+              ? error.message
+              : "Não foi possível validar a confirmação do e-mail.",
+          );
+        }
+      } finally {
+        if (active) setSignupSessionChecking(false);
+      }
+    }
+
+    void checkVerifiedSignupSession();
+    return () => {
+      active = false;
+    };
+  }, [cadastroDefinirSenha]);
+
+  useEffect(() => {
     let cancelled = false;
 
     async function redirectIfAlreadySignedIn() {
+      if (cadastroDefinirSenha) return;
+
       try {
         await ensurePremiumSessionCookies();
         const accessStatus = await fetchFullPlanifyAccessStatus();
@@ -163,7 +238,7 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
     return () => {
       cancelled = true;
     };
-  }, [redirectParam]);
+  }, [cadastroDefinirSenha, redirectParam]);
 
   async function handleForgotPassword() {
     setMessage("");
@@ -253,6 +328,43 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
     }
   }
 
+  async function handleSetVerifiedSignupPassword(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    setSignupPasswordMessage("");
+
+    if (signupPassword.length < 8) {
+      setSignupPasswordMessage("A senha deve ter pelo menos 8 caracteres.");
+      return;
+    }
+    if (signupPassword !== signupPasswordConfirmation) {
+      setSignupPasswordMessage("As senhas não coincidem.");
+      return;
+    }
+
+    setSignupPasswordLoading(true);
+    try {
+      const result = await setPasswordForVerifiedSignup(signupPassword);
+      if (result.sessionSynced) {
+        forceNavigate("/dashboard");
+        return;
+      }
+
+      setSignupPasswordMessage(
+        "Senha definida. Sua sessão não foi sincronizada; entre com o e-mail confirmado e a nova senha.",
+      );
+    } catch (error) {
+      setSignupPasswordMessage(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível definir sua senha.",
+      );
+    } finally {
+      setSignupPasswordLoading(false);
+    }
+  }
+
   return (
     <PublicProfessorPrimeiroLayout>
       <section className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-8 lg:py-14">
@@ -313,6 +425,85 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
               </div>
             ) : null}
 
+            {cadastroDefinirSenha ? (
+              signupSessionChecking ? (
+                <p className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700">
+                  Validando a confirmação do seu e-mail...
+                </p>
+              ) : verifiedSignupEmail ? (
+                <form
+                  onSubmit={handleSetVerifiedSignupPassword}
+                  className="mt-6 space-y-4"
+                >
+                  <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                    E-mail confirmado: {verifiedSignupEmail}
+                  </p>
+                  <label className="block">
+                    <span className="mb-2 block text-sm font-bold text-slate-700">
+                      Nova senha
+                    </span>
+                    <input
+                      type="password"
+                      value={signupPassword}
+                      onChange={(event) => setSignupPassword(event.target.value)}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      className={ppInput}
+                      placeholder="Mínimo 8 caracteres"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-2 block text-sm font-bold text-slate-700">
+                      Confirmar nova senha
+                    </span>
+                    <input
+                      type="password"
+                      value={signupPasswordConfirmation}
+                      onChange={(event) =>
+                        setSignupPasswordConfirmation(event.target.value)
+                      }
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      className={ppInput}
+                      placeholder="Digite a senha novamente"
+                    />
+                  </label>
+                  {signupPasswordMessage ? (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700">
+                      {signupPasswordMessage}
+                    </div>
+                  ) : null}
+                  <button
+                    type="submit"
+                    disabled={signupPasswordLoading}
+                    className={`${ppBtnPrimary} w-full disabled:cursor-not-allowed disabled:opacity-60`}
+                  >
+                    {signupPasswordLoading
+                      ? "Salvando senha..."
+                      : "Definir senha e continuar"}
+                  </button>
+                </form>
+              ) : (
+                <div className="mt-6 space-y-4">
+                  <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+                    {signupPasswordMessage ||
+                      "Não foi possível validar a confirmação do e-mail."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className={`${ppBtnPrimary} w-full`}
+                  >
+                    Já confirmei, verificar novamente
+                  </button>
+                  <Link href="/login" className={`block text-center text-sm font-bold ${ppLink}`}>
+                    Voltar para o login
+                  </Link>
+                </div>
+              )
+            ) : (
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <label className="block">
                 <span className="mb-2 block text-sm font-bold text-slate-700">
@@ -376,6 +567,7 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
                 {loading ? "Aguarde..." : copy.submitLabel}
               </button>
             </form>
+            )}
 
             <div className="mt-4">
               <button

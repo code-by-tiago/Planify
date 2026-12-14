@@ -63,6 +63,7 @@ type GoogleProductExportButtonProps = {
     selectAccount?: boolean;
     loginHint?: string;
     hostedDomain?: string;
+    scopePreset?: "base" | "drive" | "forms" | "classroom";
   };
 };
 

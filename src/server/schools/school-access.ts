@@ -1,5 +1,5 @@
 import { getSupabaseAdminClient } from "../supabase/admin-client";
-import { isOwnerEmail } from "../auth/owner-emails";
+import { isActiveAdminProfile } from "../auth/profile-roles";
 import type { SchoolMembershipRole } from "@/types/school";
 
 type MembershipRow = {
@@ -50,25 +50,11 @@ export async function isSiteAdminUser(userId: string): Promise<boolean> {
   const supabase = getSupabaseAdminClient();
   const { data } = await supabase
     .from("profiles")
-    .select("role,is_admin,email")
+    .select("role,status,is_admin,is_owner")
     .eq("id", userId)
     .maybeSingle();
 
-  const profile = data as {
-    role?: string | null;
-    is_admin?: boolean | null;
-    email?: string | null;
-  } | null;
-
-  const role = String(profile?.role || "").trim().toLowerCase();
-  const email = String(profile?.email || "").trim().toLowerCase();
-
-  return (
-    Boolean(profile?.is_admin) ||
-    role === "admin" ||
-    role === "owner" ||
-    isOwnerEmail(email)
-  );
+  return isActiveAdminProfile(data);
 }
 
 export async function canAccessSchoolDashboard(

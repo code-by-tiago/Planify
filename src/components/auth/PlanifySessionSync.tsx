@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { ensurePremiumSessionCookies } from "@/lib/auth/session-client";
 
 /**
@@ -9,6 +10,10 @@ import { ensurePremiumSessionCookies } from "@/lib/auth/session-client";
  */
 export function PlanifySessionSync() {
   useEffect(() => {
+    if (!isSupabaseBrowserConfigured()) {
+      return;
+    }
+
     const supabase = getSupabaseBrowserClient();
 
     void ensurePremiumSessionCookies();

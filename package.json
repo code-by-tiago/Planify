@@ -55,6 +55,8 @@
     "verify:planning-allocation": "node scripts/verify-planning-allocation.mjs",
     "verify:planning-bncc": "node scripts/verify-planning-bncc-suggestions.mjs",
     "verify:custom-template-docx": "node scripts/verify-custom-template-docx.mjs",
+    "verify:auth-token-guards": "tsx scripts/verify-auth-token-guards.ts",
+    "verify:security-homologation": "tsx scripts/verify-security-homologation.ts",
     "verify:export-pipeline": "node scripts/verify-export-pipeline.mjs",
     "verify:all": "npm run verify:material-quality && npm run verify:generators && npm run verify:export-pipeline && node scripts/verify-export-motors.mjs && node scripts/verify-forms-export-payload.mjs && npm run verify:planning-allocation && npm run verify:planning-bncc && npm run verify:planejamento-docx && npm run verify:planning-parity && node scripts/verify-google-export-readiness.mjs && npm run verify:copiloto && npm run verify:classroom-export-safety && node scripts/verify-planning-consonancia.mjs",
     "verify:planning-consonancia": "node scripts/verify-planning-consonancia.mjs",
@@ -75,7 +77,7 @@
     "dotenv": "^17.4.2",
     "framer-motion": "^12.40.0",
     "linkedom": "^0.18.12",
-    "next": "16.2.6",
+    "next": "16.5.1",
     "pdfjs-dist": "^6.1.200",
     "pdfkit": "^0.18.0",
     "pngjs": "^7.0.0",
@@ -85,7 +87,7 @@
     "react-dom": "19.2.6",
     "recharts": "^3.8.1",
     "stripe": "22.2.0",
-    "zod": "^3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
@@ -94,9 +96,14 @@
     "@types/react": "19.2.15",
     "@types/react-dom": "19.2.3",
     "autoprefixer": "10.4.20",
-    "postcss": "8.4.49",
+    "postcss": "8.5.35",
     "tailwindcss": "3.4.17",
     "tsx": "^4.22.4",
     "typescript": "6.0.3"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.3.0"
+    }
   }
 }

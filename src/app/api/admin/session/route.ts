@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isOwnerEmail } from "../../../../server/auth/owner-emails";
-import { getSupabaseAdminClient } from "../../../../server/supabase/admin-client";
+import { resolveOwnerAccess } from "../../../../server/auth/owner-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -28,10 +27,9 @@ export async function POST(request: NextRequest) {
       return jsonError("Token de acesso não informado.", 400, "missing_token");
     }
 
-    const supabase = getSupabaseAdminClient();
-    const { data, error } = await supabase.auth.getUser(accessToken);
+    const owner = await resolveOwnerAccess(accessToken);
 
-    if (error || !data?.user?.email) {
+    if (!owner.authenticated || !owner.email) {
       return jsonError(
         "Não foi possível validar a sessão do Supabase.",
         401,
@@ -39,10 +37,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const email = data.user.email.trim().toLowerCase();
-    const isOwnerAccount = isOwnerEmail(email);
-
-    if (!isOwnerAccount) {
+    if (!owner.isOwner) {
       return jsonError(
         "Esta conta não é o proprietário do Planify.",
         403,
@@ -50,6 +45,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const email = owner.email;
     const response = NextResponse.json({
       success: true,
       authenticated: true,

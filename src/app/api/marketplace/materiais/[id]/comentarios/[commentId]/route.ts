@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiPremiumAccess } from "../../../../../../../server/auth/api-access";
-import { isOwnerEmail } from "../../../../../../../server/auth/owner-emails";
 import { deleteMarketplaceComment } from "../../../../../../../server/community/marketplace-social-service";
 import { getSupabaseAdminClient } from "../../../../../../../server/supabase/admin-client";
 
@@ -66,7 +65,7 @@ export async function DELETE(
   const isCommentAuthor = Boolean(comment.user_id && comment.user_id === userId);
   const isMaterialOwner = Boolean(material?.user_id && material.user_id === userId);
   const isAdmin = Boolean(access.access.user?.isAdmin);
-  const isOwner = isOwnerEmail(access.access.user?.email);
+  const isOwner = Boolean(access.access.user?.isOwner);
 
   if (!isCommentAuthor && !isMaterialOwner && !isAdmin && !isOwner) {
     return jsonError("Você não pode excluir este comentário.", 403);

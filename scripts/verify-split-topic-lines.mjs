@@ -47,6 +47,15 @@ assert.deepEqual(
   ["Literatura, romance e poesia", "Produção textual"],
 );
 
+const longTopicWithComma =
+  `Análise contextualizada ${"das relações semânticas e discursivas ".repeat(8)}, ` +
+  "com sistematização e aplicação em diferentes contextos.";
+assert.ok(longTopicWithComma.length > 240);
+assert.deepEqual(
+  splitTopicLines(`${longTopicWithComma}\nProdução textual`),
+  [longTopicWithComma, "Produção textual"],
+);
+
 assert.deepEqual(
   splitTopicLines("Tema A; Tema B · Tema C"),
   ["Tema A", "Tema B", "Tema C"],

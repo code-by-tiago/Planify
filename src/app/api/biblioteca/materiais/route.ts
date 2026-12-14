@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getRequestAccessToken } from "../../../../server/auth/api-access";
 import { verifyPremiumAccess } from "../../../../server/auth/premium-access-service";
 import { resolveAdminAccess } from "../../../../server/auth/admin-access";
-import { isOwnerEmail } from "../../../../server/auth/owner-emails";
+import { resolveOwnerAccess } from "../../../../server/auth/owner-access";
 import { getSupabaseAdminClient } from "../../../../server/supabase/admin-client";
 
 export const runtime = "nodejs";
@@ -60,41 +60,7 @@ function decodeJwtEmail(token: string | null) {
 }
 
 async function resolveOwnerByToken(token: string | null) {
-  if (!token) {
-    return {
-      authenticated: false,
-      isOwner: false,
-      email: "",
-    };
-  }
-
-  const jwtEmail = decodeJwtEmail(token);
-
-  if (isOwnerEmail(jwtEmail)) {
-    return {
-      authenticated: true,
-      isOwner: true,
-      email: jwtEmail,
-    };
-  }
-
-  try {
-    const supabase = getSupabaseAdminClient();
-    const { data } = await supabase.auth.getUser(token);
-    const email = String(data?.user?.email || "").trim().toLowerCase();
-
-    return {
-      authenticated: Boolean(email),
-      isOwner: isOwnerEmail(email),
-      email,
-    };
-  } catch {
-    return {
-      authenticated: false,
-      isOwner: false,
-      email: "",
-    };
-  }
+  return resolveOwnerAccess(token);
 }
 
 function jsonError(message: string, status = 400, code = "error") {
@@ -169,7 +135,7 @@ async function resolvePremiumOrOwnerAccess(request: NextRequest) {
     .trim()
     .toLowerCase();
 
-  const isOwner = Boolean(owner.isOwner || isOwnerEmail(email));
+  const isOwner = Boolean(owner.isOwner || access.user?.isOwner);
 
   return {
     authenticated: Boolean(access.authenticated || admin.authenticated || owner.authenticated || email),

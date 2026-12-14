@@ -4,6 +4,7 @@ import {
   type SupabaseClient,
   type User,
 } from "@supabase/supabase-js";
+import { isActiveAdminProfile } from "@/server/auth/profile-roles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,43 +30,6 @@ function getSupabaseConfig() {
 
 function normalizeEmail(value: string | null | undefined) {
   return String(value || "").trim().toLowerCase();
-}
-
-function getOwnerEmails() {
-  const raw = [
-    process.env.PLANIFY_OWNER_EMAILS,
-    process.env.OWNER_EMAILS,
-    process.env.ADMIN_EMAILS,
-    process.env.PLANIFY_OWNER_EMAIL,
-    process.env.OWNER_EMAIL,
-    process.env.ADMIN_EMAIL,
-    process.env.NEXT_PUBLIC_OWNER_EMAIL,
-    process.env.NEXT_PUBLIC_ADMIN_EMAIL,
-  ]
-    .filter(Boolean)
-    .join(",");
-
-  return raw
-    .split(",")
-    .map((item) => normalizeEmail(item))
-    .filter(Boolean);
-}
-
-function hasAdminRole(user: User) {
-  const metadata = {
-    ...(user.app_metadata || {}),
-    ...(user.user_metadata || {}),
-  } as DbRecord;
-
-  const role = String(metadata.role || metadata.perfil || "").toLowerCase();
-  const isAdmin = metadata.admin === true || metadata.is_admin === true;
-
-  return (
-    isAdmin ||
-    role === "admin" ||
-    role === "owner" ||
-    role === "proprietario"
-  );
 }
 
 function isDateInFuture(value: unknown) {
@@ -172,8 +136,6 @@ async function findActiveSubscription(
     ["subscriptions", "customer_email", email],
     ["assinaturas", "user_id", user.id],
     ["assinaturas", "email", email],
-    ["profiles", "id", user.id],
-    ["profiles", "email", email],
     ["usuarios", "id", user.id],
     ["usuarios", "email", email],
   ];
@@ -229,19 +191,23 @@ export async function GET(request: NextRequest) {
 
   const user = data.user;
   const email = normalizeEmail(user.email);
-  const ownerEmails = getOwnerEmails();
+  const dbClient = createClient(url, serviceKey || anonKey);
+  const { data: profile } = await dbClient
+    .from("profiles")
+    .select("role,status,is_admin,is_owner")
+    .eq("id", user.id)
+    .maybeSingle();
 
-  if (email && (ownerEmails.includes(email) || hasAdminRole(user))) {
+  if (isActiveAdminProfile(profile)) {
     return NextResponse.json({
       authenticated: true,
       premium: true,
       email,
-      source: "owner",
+      source: "profile_role",
       message: "Acesso de proprietário/admin confirmado.",
     });
   }
 
-  const dbClient = createClient(url, serviceKey || anonKey);
   const subscription = await findActiveSubscription(dbClient, user, email);
 
   return NextResponse.json({

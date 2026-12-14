@@ -124,11 +124,13 @@ if (read("instrumentation-client.ts").includes("Sentry.init")) {
 const activateAccount = read("src/app/api/stripe/activate-account/route.ts");
 if (
   activateAccount.includes("consumePublicApiRateLimit") &&
-  activateAccount.includes("claimSubscriptionActivationEmail")
+  activateAccount.includes("claimSubscriptionActivationEmail") &&
+  activateAccount.includes("sendAccountVerificationEmail") &&
+  !activateAccount.includes("email_confirm: true")
 ) {
-  ok("activate-account endurecido (rate-limit + claim)");
+  ok("activate-account endurecido (rate-limit + claim + prova de e-mail)");
 } else {
-  fail("activate-account sem endurecimento Fase 1");
+  fail("activate-account sem prova adequada de Checkout/e-mail");
 }
 
 const checkoutStatus = read("src/app/api/public/checkout-account-status/route.ts");
@@ -176,6 +178,8 @@ if (read("src/app/global-error.tsx").includes("captureException")) {
 
 // --- Verify suites ---
 const steps = [
+  "npm run verify:auth-token-guards",
+  "npm run verify:security-homologation",
   "npm run verify:material-quality",
   "npm run verify:generators",
   "npm run verify:export-pipeline",

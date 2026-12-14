@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth/access-client";
 import { ensurePremiumSessionCookies } from "@/lib/auth/session-client";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 
 export type PlanifySession = {
   loading: boolean;
@@ -41,6 +42,13 @@ export function usePlanifySession() {
 
   useEffect(() => {
     let active = true;
+    if (!isSupabaseBrowserConfigured()) {
+      setSession({ ...initial, loading: false });
+      return () => {
+        active = false;
+      };
+    }
+
     const supabase = getSupabaseBrowserClient();
 
     async function load() {

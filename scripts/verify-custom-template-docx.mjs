@@ -126,11 +126,11 @@ function main() {
 
   const officialAnual = buildOfficialPlanningDocx(buildPayload("anual"));
   const officialTrim = buildOfficialPlanningDocx(buildPayload("trimestral", 1));
-  assertDocx("official-anual", officialAnual, 30000);
-  assertDocx("official-trimestral", officialTrim, 30000);
+  assertDocx("official-anual", officialAnual);
+  assertDocx("official-trimestral", officialTrim);
 
   const viaService = buildPlanningDocx(buildPayload("anual"));
-  assertDocx("service-official", viaService.buffer, 30000);
+  assertDocx("service-official", viaService.buffer);
   assert.equal(viaService.filename.includes("anual"), true);
 
   const anualPath = join(root, "data", "modelos-oficiais", "modelo-anual.docx");

@@ -1,10 +1,8 @@
-import { Buffer } from "node:buffer";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { verifyPremiumAccess } from "./premium-access-service";
 import { getOwnerEmails } from "./owner-emails";
-import { getSupabaseAdminClient } from "../supabase/admin-client";
 
 const PREMIUM_COOKIE_NAME = "planify_access";
 const ADMIN_COOKIE_NAME = "planify_admin_access";
@@ -18,20 +16,6 @@ export type AdminAccessResult = {
   source: string;
 };
 
-type TokenProfile = {
-  email: string;
-  userId: string | null;
-  source: string;
-};
-
-function ownerUserIds() {
-  return [process.env.PLANIFY_ADMIN_USER_ID, process.env.ADMIN_USER_ID]
-    .join(",")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-}
-
 function normalizeEmail(value: unknown) {
   return String(value || "").trim().toLowerCase();
 }
@@ -40,134 +24,24 @@ function normalizeId(value: unknown) {
   return String(value || "").trim();
 }
 
-function getEmailFromAccess(access: any) {
-  return normalizeEmail(
-    access?.user?.email ||
-      access?.email ||
-      access?.profile?.email ||
-      access?.session?.user?.email ||
-      access?.data?.user?.email ||
-      access?.user_metadata?.email,
-  );
-}
-
-function getUserIdFromAccess(access: any) {
-  return normalizeId(
-    access?.user?.id ||
-      access?.userId ||
-      access?.id ||
-      access?.sub ||
-      access?.session?.user?.id ||
-      access?.data?.user?.id,
-  );
-}
-
-function decodeJwtPayload(token: string | null): any | null {
-  if (!token || !token.includes(".")) {
-    return null;
-  }
-
-  try {
-    const [, payload] = token.split(".");
-    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(
-      normalized.length + ((4 - (normalized.length % 4)) % 4),
-      "=",
-    );
-
-    return JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
-  } catch {
-    return null;
-  }
-}
-
-async function getTokenProfile(token: string | null): Promise<TokenProfile> {
-  const decoded = decodeJwtPayload(token);
-  const decodedEmail = normalizeEmail(decoded?.email);
-  const decodedUserId = normalizeId(decoded?.sub);
-
-  if (decodedEmail || decodedUserId) {
-    return {
-      email: decodedEmail,
-      userId: decodedUserId || null,
-      source: "jwt",
-    };
-  }
-
-  if (!token) {
-    return {
-      email: "",
-      userId: null,
-      source: "empty",
-    };
-  }
-
-  try {
-    const supabase = getSupabaseAdminClient();
-    const { data, error } = await supabase.auth.getUser(token);
-
-    if (error || !data?.user) {
-      return {
-        email: "",
-        userId: null,
-        source: "supabase-empty",
-      };
-    }
-
-    return {
-      email: normalizeEmail(data.user.email),
-      userId: normalizeId(data.user.id) || null,
-      source: "supabase-auth",
-    };
-  } catch {
-    return {
-      email: "",
-      userId: null,
-      source: "supabase-error",
-    };
-  }
-}
-
-function detectAdmin(access: any, profile: TokenProfile) {
-  const email = getEmailFromAccess(access) || profile.email;
-  const userId = getUserIdFromAccess(access) || profile.userId || "";
-  const emails = getOwnerEmails();
-  const ids = ownerUserIds();
-
-  return Boolean(
-    access?.user?.isAdmin ||
-      access?.user?.admin ||
-      access?.user?.role === "admin" ||
-      access?.user?.role === "owner" ||
-      access?.role === "admin" ||
-      access?.role === "owner" ||
-      access?.isAdmin ||
-      access?.admin ||
-      (email && emails.includes(email)) ||
-      (userId && ids.includes(userId)),
-  );
-}
-
 export async function resolveAdminAccess(
   token: string | null,
 ): Promise<AdminAccessResult> {
-  const access = (await verifyPremiumAccess(token)) as any;
-  const profile = await getTokenProfile(token);
-
-  const email = getEmailFromAccess(access) || profile.email;
-  const userId = getUserIdFromAccess(access) || profile.userId;
-
-  const authenticated = Boolean(
-    access?.authenticated || profile.email || profile.userId,
+  const access = await verifyPremiumAccess(token);
+  const email = normalizeEmail(access.user?.email);
+  const userId = normalizeId(access.user?.id);
+  const authenticated = Boolean(access.authenticated && userId);
+  const isAdmin = Boolean(
+    authenticated && access.user?.status === "active" && access.user.isAdmin,
   );
 
   return {
     authenticated,
-    isAdmin: Boolean(authenticated && detectAdmin(access, profile)),
+    isAdmin,
     email,
     userId: userId || null,
     access,
-    source: profile.source,
+    source: authenticated ? "supabase-auth" : token ? "supabase-empty" : "empty",
   };
 }
 

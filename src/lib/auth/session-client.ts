@@ -384,59 +384,44 @@ export async function signUpAndGoToPlans(params: {
 /** Pós-pagamento: cria senha ou entra com conta existente e libera o plano. */
 export async function activateAccountAfterPayment(params: {
   email: string;
-  password: string;
   sessionId?: string | null;
 }): Promise<LoginResult> {
   const email = params.email.trim();
-  const password = params.password;
-  const sessionId = params.sessionId?.trim() || "";
-
-  if (sessionId) {
-    const statusRes = await fetch(
-      `/api/public/checkout-account-status?email=${encodeURIComponent(email)}&session_id=${encodeURIComponent(sessionId)}&sync=1`,
-      { cache: "no-store" },
-    );
-    const statusJson = await statusRes.json().catch(() => null);
-    const hasAccount = Boolean(statusJson?.data?.hasAccount);
-
-    if (hasAccount) {
-      return signInAndSyncPremiumAccess({
-        email,
-        password,
-        redirectTo: "/dashboard",
-        requirePremium: false,
-      });
-    }
-  }
 
   const activateRes = await fetch("/api/stripe/activate-account", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       email,
-      password,
       sessionId: params.sessionId || undefined,
     }),
   });
 
   const activateJson = await activateRes.json().catch(() => null);
 
-  if (activateJson?.error?.code === "account_exists") {
-    return signInAndSyncPremiumAccess({
-      email,
-      password,
-      redirectTo: "/dashboard",
-      requirePremium: false,
-    });
+  if (activateJson?.data?.verificationRequired) {
+    return {
+      success: false,
+      premium: false,
+      redirectTo: activateJson?.data?.passwordSetupRequired
+        ? "/login?cadastro=definir-senha"
+        : "/login?cadastro=confirmar",
+      message:
+        activateJson?.message ||
+        "Enviamos um link de confirmação. Abra sua caixa de entrada e confirme que você controla este e-mail antes de entrar.",
+      needsEmailConfirmation: true,
+    };
   }
 
   if (activateJson?.error?.code === "activation_in_progress") {
-    return signInAndSyncPremiumAccess({
-      email,
-      password,
-      redirectTo: "/dashboard",
-      requirePremium: false,
-    });
+    return {
+      success: false,
+      premium: false,
+      redirectTo: "/planos/ativar",
+      message:
+        activateJson?.error?.message ||
+        "Esta sessão já está sendo ativada. Verifique seu e-mail antes de tentar novamente.",
+    };
   }
 
   if (!activateRes.ok || !activateJson?.success) {
@@ -450,12 +435,14 @@ export async function activateAccountAfterPayment(params: {
     };
   }
 
-  return signInAndSyncPremiumAccess({
-    email,
-    password,
-    redirectTo: "/dashboard",
-    requirePremium: false,
-  });
+  return {
+    success: false,
+    premium: false,
+    redirectTo: "/login?cadastro=confirmar",
+    message:
+    "A ativação foi iniciada. Confirme o link enviado ao seu e-mail para continuar.",
+    needsEmailConfirmation: true,
+  };
 }
 
 export async function createAdminSession(accessToken: string) {
@@ -564,4 +551,63 @@ export async function ensurePremiumSessionCookies(): Promise<boolean> {
   }
 
   return runPremiumCookieSync(token);
+}
+
+export async function setPasswordForVerifiedSignup(
+  password: string,
+): Promise<{ sessionSynced: boolean }> {
+  const supabase = getSupabaseBrowserClient();
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
+
+  if (sessionError) {
+    throw new Error(sessionError.message || "Não foi possível validar sua sessão.");
+  }
+  if (!session?.access_token) {
+    throw new Error("Abra o link de confirmação enviado ao seu e-mail antes de criar a senha.");
+  }
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser(session.access_token);
+
+  if (userError) {
+    throw new Error(userError.message || "Não foi possível validar sua conta.");
+  }
+  if (!user || user.id !== session.user.id) {
+    throw new Error("A sessão não corresponde à conta confirmada.");
+  }
+  if (!user.email_confirmed_at) {
+    throw new Error("Confirme seu endereço de e-mail antes de criar a senha.");
+  }
+
+  const {
+    data: { session: currentSession },
+    error: currentSessionError,
+  } = await supabase.auth.getSession();
+  if (currentSessionError) {
+    throw new Error(
+      currentSessionError.message || "Não foi possível validar sua sessão.",
+    );
+  }
+  if (
+    !currentSession?.access_token ||
+    currentSession.user.id !== user.id
+  ) {
+    throw new Error("A sessão mudou. Abra novamente o link de confirmação.");
+  }
+
+  const { error: updateError } = await supabase.auth.updateUser({ password });
+  if (updateError) {
+    throw new Error(updateError.message || "Não foi possível definir sua senha.");
+  }
+
+  return {
+    sessionSynced: await runPremiumCookieSync(currentSession.access_token, {
+      force: true,
+    }),
+  };
 }

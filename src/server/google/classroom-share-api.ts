@@ -111,6 +111,12 @@ function resolveAssignmentOptions(body: ClassroomShareBody): ClassroomAssignment
 }
 
 export async function handleGoogleClassroomShareRequest(request: NextRequest) {
+  const user = await resolvePlanifyUserFromRequest(request);
+
+  if (!user) {
+    return jsonError("Faca login e conecte sua conta Google.", 401);
+  }
+
   const config = getGoogleConfigStatus();
 
   if (!config.configured) {
@@ -118,12 +124,6 @@ export async function handleGoogleClassroomShareRequest(request: NextRequest) {
       "Integracao Google nao configurada. Veja docs/google/CONFIGURAR-GOOGLE-CLOUD.md",
       503,
     );
-  }
-
-  const user = await resolvePlanifyUserFromRequest(request);
-
-  if (!user) {
-    return jsonError("Faca login e conecte sua conta Google.", 401);
   }
 
   const body = (await request.json().catch(() => null)) as ClassroomShareBody | null;

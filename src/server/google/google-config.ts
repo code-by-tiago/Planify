@@ -25,12 +25,41 @@ export const GOOGLE_OAUTH_SCOPES = [
   "openid",
   "email",
   GOOGLE_USERINFO_EMAIL_SCOPE,
+] as const;
+
+export const GOOGLE_DRIVE_OAUTH_SCOPES = [
+  ...GOOGLE_OAUTH_SCOPES,
+  GOOGLE_DRIVE_FILE_SCOPE,
+] as const;
+
+export const GOOGLE_FORMS_OAUTH_SCOPES = [
+  ...GOOGLE_OAUTH_SCOPES,
   GOOGLE_DRIVE_FILE_SCOPE,
   GOOGLE_FORMS_SCOPE,
+] as const;
+
+export const GOOGLE_CLASSROOM_OAUTH_SCOPES = [
+  ...GOOGLE_OAUTH_SCOPES,
+  GOOGLE_DRIVE_FILE_SCOPE,
   GOOGLE_CLASSROOM_COURSES_READONLY_SCOPE,
   GOOGLE_CLASSROOM_COURSEWORK_MATERIALS_SCOPE,
   GOOGLE_CLASSROOM_COURSEWORK_STUDENTS_SCOPE,
 ] as const;
+
+export type GoogleOAuthScopePreset =
+  | "base"
+  | "drive"
+  | "forms"
+  | "classroom";
+
+export function getGoogleOAuthScopes(
+  preset: GoogleOAuthScopePreset = "base",
+): readonly string[] {
+  if (preset === "drive") return GOOGLE_DRIVE_OAUTH_SCOPES;
+  if (preset === "forms") return GOOGLE_FORMS_OAUTH_SCOPES;
+  if (preset === "classroom") return GOOGLE_CLASSROOM_OAUTH_SCOPES;
+  return GOOGLE_OAUTH_SCOPES;
+}
 
 export function hasGoogleScope(
   scopes: readonly string[],

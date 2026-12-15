@@ -15,6 +15,12 @@ import {
   extractSlideBlocksForExport,
 } from "../materials/slide-html-parser";
 import { renderHtmlToPdfBuffer } from "../pdf/html-to-pdf";
+import {
+  buildOfficialPlanningDocx,
+  getOfficialPlanningFilename,
+  normalizeOfficialPlanningPayload,
+  type OfficialPlanningPayload,
+} from "../planejamentos/official-planning-docx";
 
 export type EditorHtmlExportFormat = "docx" | "pdf" | "html";
 
@@ -109,13 +115,62 @@ export async function exportEditorHtmlDocument(params: {
   html: string;
   format: EditorHtmlExportFormat;
   documentType?: string | null;
+  planningPayload?: Record<string, unknown> | null;
 }): Promise<{ buffer: Buffer; contentType: string; filename: string }> {
   const title = String(params.title || "Documento Planify").trim() || "Documento Planify";
   const body = resolveEditorHtmlBody(params.html);
   const hasText = body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length > 0;
+  const isPlanningDocument = String(params.documentType || "")
+    .toLowerCase()
+    .includes("planejamento");
+
+  if (isPlanningDocument && params.format === "docx") {
+    const payload = params.planningPayload as OfficialPlanningPayload | null | undefined;
+
+    if (
+      !payload ||
+      !Array.isArray(payload.matrizPlanejamento?.conteudos) ||
+      payload.matrizPlanejamento.conteudos.length === 0
+    ) {
+      throw new Error(
+        "Matriz do planejamento não encontrada. Gere o planejamento com IA antes de exportar — o Planify usa exclusivamente os modelos oficiais anual/trimestral.",
+      );
+    }
+
+    const documentId =
+      typeof payload.documentId === "string" ? payload.documentId : null;
+    const officialPayload = normalizeOfficialPlanningPayload(
+      payload,
+      params.documentType,
+      documentId,
+    );
+    const buffer = buildOfficialPlanningDocx(officialPayload, {
+      documentType: params.documentType,
+      documentId,
+    });
+
+    if (buffer.byteLength > MAX_EXPORT_FILE_BYTES) {
+      throw new Error(
+        "O documento é muito grande para exportar em DOCX (máximo 15 MB). Reduza imagens ou divida o material.",
+      );
+    }
+
+    return {
+      buffer,
+      contentType:
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      filename: `${getOfficialPlanningFilename(officialPayload)}.docx`,
+    };
+  }
 
   if (!hasText) {
     throw new Error("O documento está vazio. Adicione conteúdo antes de exportar.");
+  }
+
+  if (isPlanningDocument && params.format === "pdf") {
+    throw new Error(
+      "O PDF do planejamento deve ser convertido a partir do DOCX oficial para preservar o modelo. Baixe o DOCX e salve em PDF no Word ou LibreOffice.",
+    );
   }
 
   const { exportHtml, pdfProfile } = buildEditorExportHtmlForProfile(

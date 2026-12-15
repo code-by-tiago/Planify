@@ -33,6 +33,10 @@ export async function POST(request: NextRequest) {
     const format = parseFormat(body?.format);
     const documentType =
       typeof body?.documentType === "string" ? body.documentType : null;
+    const planningPayload =
+      body?.planningPayload && typeof body.planningPayload === "object"
+        ? (body.planningPayload as Record<string, unknown>)
+        : null;
     const materialId =
       typeof body?.materialId === "string" ? body.materialId : null;
     const startedAt = Date.now();
@@ -52,6 +56,7 @@ export async function POST(request: NextRequest) {
       html,
       format,
       documentType,
+      planningPayload,
     });
 
     logExportSuccess({

@@ -2161,15 +2161,21 @@ export function EditorClient({ embedded = false }: EditorClientProps) {
     const historyDocumentId = loadEditorDocument()?.id;
 
     try {
+      const isPlanningDocument =
+        Boolean(planningMeta) ||
+        String(exportDocumentType || "").toLowerCase().includes("planejamento");
+      const planningPayload = isPlanningDocument ? getPlanningPayloadForExport() : null;
+
       await downloadEditorExport({
         title: title.trim() || "Documento Planify",
         html,
         format: "docx",
         fallbackFileName: `${sanitizeFilename(title)}.docx`,
         documentType: exportDocumentType,
+        planningPayload,
         historyDocumentId,
       });
-      setStatus("DOCX baixado.");
+      setStatus(isPlanningDocument ? "DOCX oficial baixado." : "DOCX baixado.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Erro ao baixar DOCX.");
     } finally {
@@ -2183,6 +2189,16 @@ export function EditorClient({ embedded = false }: EditorClientProps) {
 
     if (!hasText) {
       setStatus("Adicione conteúdo ao documento antes de exportar o PDF.");
+      return;
+    }
+
+    const isPlanningDocument =
+      Boolean(planningMeta) ||
+      String(exportDocumentType || "").toLowerCase().includes("planejamento");
+    if (isPlanningDocument) {
+      setStatus(
+        "Para preservar o modelo oficial, baixe o DOCX e salve como PDF no Word ou LibreOffice.",
+      );
       return;
     }
 

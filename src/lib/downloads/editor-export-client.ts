@@ -14,6 +14,7 @@ export async function downloadEditorExport(params: {
   format: EditorExportFormat;
   fallbackFileName?: string;
   documentType?: string | null;
+  planningPayload?: Record<string, unknown> | null;
   /** ID do documento no histórico local — marca como pronto após exportação. */
   historyDocumentId?: string;
   materialId?: string | null;
@@ -25,6 +26,7 @@ export async function downloadEditorExport(params: {
       html: params.html,
       format: params.format,
       documentType: params.documentType ?? null,
+      planningPayload: params.planningPayload ?? null,
       materialId: params.materialId ?? null,
     }),
   });

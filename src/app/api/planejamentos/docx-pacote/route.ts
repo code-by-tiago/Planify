@@ -5,6 +5,7 @@ import {
   getOfficialPlanningFilename,
   type OfficialPlanningPayload,
 } from "../../../../server/planejamentos/official-planning-docx";
+import { buildTrimestralPlanningFromAnnual } from "@/lib/planejamentos/planning-trimestral-from-annual";
 import { jsonExportErrorResponse } from "@/server/export/export-error-service";
 
 export const runtime = "nodejs";
@@ -170,18 +171,44 @@ function createDocument(
   tipoPlanejamento: "anual" | "trimestral",
   trimestre?: number,
 ): ZipFile {
-  const trimestralMatrix =
-    trimestre && payload.matrizesTrimestrais
-      ? payload.matrizesTrimestrais[String(trimestre)]
-      : undefined;
+  const annualContents = payload.matrizPlanejamento?.conteudos;
+
+  if (!Array.isArray(annualContents) || annualContents.length === 0) {
+    throw new Error("O pacote de documentos exige a matriz do planejamento anual.");
+  }
+
+  const annualMatrix = payload.matrizPlanejamento;
+  const annualTitle =
+    annualMatrix && "titulo" in annualMatrix && annualMatrix.titulo
+      ? annualMatrix.titulo
+      : "Planejamento anual";
+  const annualSummary =
+    annualMatrix && "resumo" in annualMatrix ? annualMatrix.resumo : "";
+  const trimestralPlan =
+    tipoPlanejamento === "trimestral" && trimestre
+      ? buildTrimestralPlanningFromAnnual(
+          {
+            titulo: annualTitle,
+            resumo: annualSummary,
+            conteudos: annualContents,
+          },
+          trimestre,
+        )
+      : null;
+
+  if (tipoPlanejamento === "trimestral" && !trimestralPlan?.conteudos.length) {
+    throw new Error(
+      `O planejamento anual não possui conteúdos para o ${trimestre}º trimestre.`,
+    );
+  }
 
   const documentPayload: OfficialPlanningPayload = {
     ...payload,
     tipoPlanejamento,
     trimestre: trimestre ? String(trimestre) : payload.trimestre,
     matrizPlanejamento:
-      tipoPlanejamento === "trimestral" && trimestralMatrix?.conteudos?.length
-        ? trimestralMatrix
+      tipoPlanejamento === "trimestral" && trimestralPlan
+        ? trimestralPlan
         : payload.matrizPlanejamento,
   };
 

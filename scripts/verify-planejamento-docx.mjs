@@ -32,6 +32,14 @@ function loadTsModule(relativePath) {
 
   const module = { exports: {} };
   const localRequire = (specifier) => {
+    if (specifier === "linkedom") {
+      return {
+        parseHTML: () => ({ document: { body: { innerHTML: "" } } }),
+      };
+    }
+    if (specifier === "../pdf/html-to-pdf") {
+      return { renderHtmlToPdfBuffer: async () => Buffer.alloc(0) };
+    }
     if (specifier.startsWith(".")) {
       const resolved = join(dirname(sourcePath), specifier);
       for (const candidate of [`${resolved}.ts`, `${resolved}.js`]) {
@@ -234,6 +242,10 @@ function assertWithoutReferenceInstructions(label, text) {
   assert.deepEqual(remaining, [], `${label}: instruções do modelo não foram preenchidas`);
 }
 
+function countOccurrences(text, value) {
+  return text.split(value).length - 1;
+}
+
 async function testServerHealth() {
   const baseUrl = process.env.PLANIFY_URL || "http://localhost:3000";
   try {
@@ -252,7 +264,11 @@ async function testServerHealth() {
   }
 }
 
-function verifyReferenceTemplates(buildOfficialPlanningDocx, buildTrimestralPlansFromAnnual) {
+async function verifyReferenceTemplates(
+  buildOfficialPlanningDocx,
+  buildTrimestralPlansFromAnnual,
+  exportEditorHtmlDocument,
+) {
   const matrix = [
     [1, "Conteúdo T1-A", "EF05HI01"],
     [1, "Conteúdo T1-B", "EF05HI02"],
@@ -340,7 +356,12 @@ function verifyReferenceTemplates(buildOfficialPlanningDocx, buildTrimestralPlan
       cargaHoraria: "2 períodos",
       matrizPlanejamento: { conteudos: trimestral.conteudos },
     });
-    const trimestralText = normalizeDocxText(readDocxDocumentXml(trimestralDocx));
+    const trimestralXml = readDocxDocumentXml(trimestralDocx);
+    const trimestralText = normalizeDocxText(trimestralXml);
+    assert.ok(
+      !trimestralXml.includes("<w:r><w:rPr/></w:pPr>"),
+      `${trimestre}º trimestre: marcação XML inválida do modelo permaneceu no DOCX`,
+    );
 
     expectedItems.forEach((item) =>
       assert.ok(
@@ -357,10 +378,11 @@ function verifyReferenceTemplates(buildOfficialPlanningDocx, buildTrimestralPlan
         ),
       );
     [
-      "semana 1 (1 periodo)",
-      "metodologia",
+      "semana 1 data:",
+      "organizacao da turma (metodologia)",
       "materiais e recursos necessarios",
-      "etapas dessa experiencia",
+      "momentos/etapas dessa experiencia",
+      "evidencias de aprendizagem",
       "instrumentos de avaliacao",
     ]
       .forEach((expected) =>
@@ -369,26 +391,78 @@ function verifyReferenceTemplates(buildOfficialPlanningDocx, buildTrimestralPlan
           `${trimestre}º trimestre: campo de referência ausente (${expected})`,
         ),
       );
-    assert.ok(
-      !trimestralText.includes("organizacao da turma"),
-      `${trimestre}º trimestre: estrutura antiga de experiências permaneceu no modelo`,
-    );
-    assert.ok(
-      !trimestralText.includes("momentos/etapas dessa experiencia"),
-      `${trimestre}º trimestre: rótulo antigo de etapas permaneceu no modelo`,
-    );
+    for (const week of [1, 2, 3, 4, 5]) {
+      assert.equal(
+        countOccurrences(trimestralText, `semana ${week} data:`),
+        expectedItems.length,
+        `${trimestre}º trimestre: a semana ${week} não foi mantida em cada aula`,
+      );
+    }
     assertWithoutReferenceInstructions(`${trimestre}º trimestre`, trimestralText);
   }
+
+  assert.throws(
+    () =>
+      buildOfficialPlanningDocx({
+        ...basePayload,
+        tipoPlanejamento: "trimestral",
+        trimestre: 2,
+        matrizPlanejamento: {
+          conteudos: matrix.filter((item) => item.trimestre !== 2),
+        },
+      }),
+    /não possui conteúdos para o 2º trimestre/,
+    "trimestre sem conteúdos anuais não deve receber conteúdos de outro trimestre",
+  );
+
+  const trimestralPayload = {
+    ...basePayload,
+    tipoPlanejamento: "trimestral",
+    trimestre: 2,
+    documentId: "verify_trim2",
+    matrizPlanejamento: { conteudos: matrix.filter((item) => item.trimestre === 2) },
+  };
+  const expectedDocx = buildOfficialPlanningDocx(trimestralPayload, {
+    documentType: "planejamento:trimestral",
+    documentId: "verify_trim2",
+  });
+  const editorDownload = await exportEditorHtmlDocument({
+    title: "Plano trimestral de verificação",
+    html: "<article>Conteúdo convertido do modelo oficial</article>",
+    format: "docx",
+    documentType: "planejamento:trimestral",
+    planningPayload: trimestralPayload,
+  });
+
+  assert.equal(
+    readDocxDocumentXml(editorDownload.buffer),
+    readDocxDocumentXml(expectedDocx),
+    "download DOCX do editor deve usar o mesmo modelo oficial preenchido",
+  );
+  await assert.rejects(
+    exportEditorHtmlDocument({
+      title: "Plano trimestral de verificação",
+      html: "<article>Conteúdo convertido do modelo oficial</article>",
+      format: "pdf",
+      documentType: "planejamento:trimestral",
+      planningPayload: trimestralPayload,
+    }),
+    /convertido a partir do DOCX oficial/,
+    "PDF de planejamento não deve ser gerado a partir do HTML simplificado",
+  );
 
   console.log("verify-planejamento-docx: modelos de referência e consonância anual/trimestral OK");
 }
 
-function main() {
+async function main() {
   const { buildOfficialPlanningDocx, getOfficialPlanningFilename } = loadTsModule(
     "src/server/planejamentos/official-planning-docx.ts",
   );
   const { buildTrimestralPlansFromAnnual } = loadTsModule(
     "src/lib/planejamentos/planning-trimestral-from-annual.ts",
+  );
+  const { exportEditorHtmlDocument } = loadTsModule(
+    "src/server/export/editor-html-export-service.ts",
   );
 
   mkdirSync(outputDir, { recursive: true });
@@ -405,9 +479,13 @@ function main() {
     console.log(`verify-planejamento-docx: ${name} → ${outputPath} (${buffer.byteLength} bytes)`);
   }
 
-  verifyReferenceTemplates(buildOfficialPlanningDocx, buildTrimestralPlansFromAnnual);
+  await verifyReferenceTemplates(
+    buildOfficialPlanningDocx,
+    buildTrimestralPlansFromAnnual,
+    exportEditorHtmlDocument,
+  );
 }
 
 await testServerHealth();
-main();
+await main();
 console.log("verify-planejamento-docx: OK");

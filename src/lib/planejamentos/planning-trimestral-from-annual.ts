@@ -13,8 +13,8 @@ export type TrimestralPlanningLike = AnnualPlanningLike & {
 };
 
 /**
- * Mesma regra do DOCX oficial: usa trimestre explícito da matriz anual
- * ou divide em 3 blocos quando a IA não marcou trimestres distintos.
+ * Usa trimestres explícitos da matriz anual ou divide em 3 blocos
+ * somente quando nenhum item contém uma marcação válida de trimestre.
  */
 export function extractAnnualItemsForTrimester(
   matrix: PlanningMatrixItem[],
@@ -26,12 +26,8 @@ export function extractAnnualItemsForTrimester(
       .filter((value) => Number.isFinite(value) && value >= 1 && value <= 3),
   );
 
-  if (explicitTrimesters.size >= 2) {
-    const explicit = matrix.filter((item) => Number(item.trimestre) === trimestre);
-
-    if (explicit.length > 0) {
-      return explicit;
-    }
+  if (explicitTrimesters.size > 0) {
+    return matrix.filter((item) => Number(item.trimestre) === trimestre);
   }
 
   const chunkSize = Math.max(1, Math.ceil(matrix.length / 3));
@@ -135,16 +131,5 @@ export function resolveMatrixForDocument(params: {
   }
 
   const trimester = Math.min(3, Math.max(1, Number(params.trimestre) || 1));
-  const markedTrimesters = new Set(
-    matrix
-      .map((item) => Number(item.trimestre))
-      .filter((value) => Number.isFinite(value) && value >= 1 && value <= 3),
-  );
-
-  // Matriz já extraída de um único trimestre (aba do pacote no editor).
-  if (markedTrimesters.size === 1) {
-    return matrix;
-  }
-
   return extractAnnualItemsForTrimester(matrix, trimester);
 }

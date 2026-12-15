@@ -50,11 +50,7 @@ export type OfficialPlanningPayload = {
   matrizPlanejamento?: PlanningAiResult["planejamento"] | { conteudos?: PlanningMatrixItem[] };
   /** Pacote ZIP: trimestres a incluir (1–3). Omitido = os três. */
   trimestresExtraidos?: number[];
-  /** Pacote ZIP: matrizes trimestrais já extraídas do anual (chave "1" | "2" | "3"). */
-  matrizesTrimestrais?: Record<
-    string,
-    PlanningAiResult["planejamento"] | { conteudos?: PlanningMatrixItem[] }
-  >;
+  documentId?: string;
 };
 
 type ZipFileEntry = {
@@ -1244,72 +1240,12 @@ function labelValue(label: string, item: PlanningMatrixItem, payload: OfficialPl
   return null;
 }
 
-/**
- * Rótulo da experiência no modelo trimestral atualizado. Cada aula ocupa uma
- * única linha da grade, mantendo a semana e a carga horária lado a lado com
- * os cinco campos pedagógicos da própria aula.
- */
-function trimestralSemanaLabel(item: PlanningMatrixItem): string {
-  const periodos = Math.max(
-    1,
-    Number(item.periodos) || Number(item.aulaFim) - Number(item.aulaInicio) + 1 || 1,
-  );
-  const periodoLabel = periodos === 1 ? "período" : "períodos";
-
-  if (periodos > 4) {
-    return `Semanas ${item.aulaInicio} a ${item.aulaFim} (${periodos} ${periodoLabel})`;
-  }
-
-  return `Semana ${formatMatrixAulaLabel(item)} (${periodos} ${periodoLabel})`;
-}
-
-function isUpdatedTrimestralExperienceHeader(row: RowInfo): boolean {
-  if (row.cells.length < 6) return false;
-
-  const headers = row.cells.map((cell) => normalizeSearch(cell.text));
-
-  return (
-    headers[1]?.includes("metodologia") &&
-    headers[2]?.includes("materiais") &&
-    (headers[3]?.includes("etapa") || headers[3]?.includes("momento")) &&
-    headers[4]?.includes("evidencia") &&
-    (headers[5]?.includes("instrumento") || headers[5]?.includes("avaliacao"))
-  );
-}
-
-function isUpdatedTrimestralExperienceDataRow(row: RowInfo): boolean {
-  if (row.cells.length < 6 || isUpdatedTrimestralExperienceHeader(row)) {
-    return false;
-  }
-
-  return normalizeSearch(row.cells[0]?.text || "").includes("semana");
-}
-
-function updatedTrimestralExperienceValues(
-  item: PlanningMatrixItem,
-): Array<Primitive | null> {
-  const trimItem = trimestralMatrixItem(item);
-
-  return [
-    trimestralSemanaLabel(trimItem),
-    shortText(trimItem.metodologia, 520),
-    shortText(formatMateriaisRecursosNecessarios(trimItem), 520),
-    shortText(trimItem.etapas || trimItem.metodologia, 520),
-    shortText(trimItem.evidencias, 520),
-    shortText(trimItem.avaliacao, 520),
-  ];
-}
-
 function fillTrimestralLabelRow(
   row: RowInfo,
   item: PlanningMatrixItem,
   payload: OfficialPlanningPayload,
 ): string {
   const cellCount = row.cells.length;
-
-  if (isUpdatedTrimestralExperienceDataRow(row)) {
-    return replaceCellsInRow(row.xml, updatedTrimestralExperienceValues(item));
-  }
 
   if (cellCount === 1) {
     const value = labelValue(row.cells[0]?.text || "", item, payload);
@@ -1451,10 +1387,6 @@ function fillTrimestralExperienceTable(
   const trimItem = trimestralMatrixItem(item);
 
   const rowReplacements = table.rows.map((row) => {
-    if (isUpdatedTrimestralExperienceDataRow(row)) {
-      return replaceCellsInRow(row.xml, updatedTrimestralExperienceValues(trimItem));
-    }
-
     if (row.cells.length < 6) {
       return row.xml;
     }
@@ -1465,10 +1397,7 @@ function fillTrimestralExperienceTable(
     const values: Array<Primitive | null> = row.cells.map(() => null);
 
     if (!label && text.includes("semana")) {
-      for (let week = 1; week <= weeks; week += 1) {
-        values[week] = `Semana ${week}\nAula ${formatMatrixAulaLabel(trimItem)}`;
-      }
-      return replaceCellsInRow(row.xml, values);
+      return row.xml;
     }
 
     let weeklyContent: string[] | null = null;
@@ -1513,24 +1442,11 @@ function fillTrimestralProjectTable(
   item: PlanningMatrixItem,
   payload: OfficialPlanningPayload,
 ): string {
-  let projectFilled = false;
-  let evaluationLabelFilled = false;
-
   const rowReplacements = table.rows.map((row) => {
     const text = normalizeSearch(row.text);
 
     if (text.includes("[") || text.includes("descreva")) {
-      projectFilled = true;
       return replaceCellsInRow(row.xml, [projectText(payload, [item])]);
-    }
-
-    if (!text && projectFilled && !evaluationLabelFilled) {
-      evaluationLabelFilled = true;
-      return replaceCellsInRow(row.xml, ["Instrumentos de avaliação"]);
-    }
-
-    if (!text && evaluationLabelFilled) {
-      return replaceCellsInRow(row.xml, [evaluationText([item])]);
     }
 
     return row.xml;
@@ -1588,14 +1504,25 @@ function fillReferenceTrimestralTemplate(
 }
 
 function fillTrimestralPlanningTable(documentXml: string, payload: OfficialPlanningPayload): string {
-  const matrix = getMatrix(payload);
+  const suppliedMatrix = payload.matrizPlanejamento?.conteudos;
+  const matrix =
+    Array.isArray(suppliedMatrix) && suppliedMatrix.length > 0
+      ? suppliedMatrix
+      : getMatrix(payload);
   const trimester = getTrimestre(payload);
-  const baseItems = resolveMatrixForDocument({
+  const selectedItems = resolveMatrixForDocument({
     tipoPlanejamento: "trimestral",
     trimestre: trimester,
     matriz: matrix,
   });
 
+  if (selectedItems.length === 0) {
+    throw new Error(
+      `O planejamento anual não possui conteúdos para o ${trimester}º trimestre.`,
+    );
+  }
+
+  const baseItems = finalizeMatrixLessonAllocation(selectedItems, payload);
   const tables = parseTables(documentXml);
   const referenceFilled = fillReferenceTrimestralTemplate(
     documentXml,
@@ -1628,6 +1555,13 @@ function removeRedInstructionFormatting(documentXml: string): string {
     .replace(/<w:color w:val="FF0000"\s*\/>/gi, "")
     .replace(/<w:color w:val="C00000"\s*\/>/gi, "")
     .replace(/<w:highlight w:val="red"\s*\/>/gi, "");
+}
+
+function repairTemplateXml(documentXml: string): string {
+  return documentXml.replace(
+    /<w:r><w:rPr\/><\/w:pPr>/g,
+    "<w:r><w:rPr/></w:r>",
+  );
 }
 
 function replaceKnownOldSchoolName(documentXml: string, payload: OfficialPlanningPayload): string {
@@ -1707,9 +1641,10 @@ export function buildOfficialPlanningDocx(
     throw new Error("Modelo oficial inválido: word/document.xml não encontrado.");
   }
 
-  const originalXml = Buffer.isBuffer(documentXml)
+  const templateXml = Buffer.isBuffer(documentXml)
     ? documentXml.toString("utf8")
     : String(documentXml);
+  const originalXml = repairTemplateXml(templateXml);
 
   entries.set(
     "word/document.xml",

@@ -13,6 +13,8 @@ Parar de criar documento/tabela própria e passar a preencher o DOCX oficial exi
 - Substitui somente conteúdos de células.
 - No anual, identifica a tabela principal e clona a linha do próprio modelo.
 - No trimestral, identifica a tabela principal e repete a própria tabela do modelo por conteúdo.
+- O botão DOCX do editor deve exportar novamente pelo modelo oficial; não reconstrói o arquivo a partir do HTML.
+- PDF de planejamento deve ser convertido a partir do DOCX oficial, nunca do HTML simplificado do editor.
 ```
 
 ## Arquivo principal alterado

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { activePlanifyTools } from "@/lib/pro/planifyTools";
+import { primaryPlanifyTools } from "@/lib/pro/planifyTools";
 import { landingExtraTools } from "@/lib/pro/teachyLanding";
 import { LandingToolIconBadge } from "./LandingToolIconBadge";
 import { ppEyebrow } from "./theme";
 
 export function LandingTools() {
-  const tools = [...landingExtraTools, ...activePlanifyTools];
+  const tools = [...landingExtraTools, ...primaryPlanifyTools];
 
   return (
     <section
@@ -13,7 +13,7 @@ export function LandingTools() {
       className="relative isolate scroll-mt-24 bg-white px-5 py-10 sm:px-8 sm:py-16"
     >
       <div className="mx-auto max-w-7xl">
-        <p className={`${ppEyebrow} text-center`}>Geradores com IA</p>
+        <p className={`${ppEyebrow} text-center`}>Quatro funções essenciais</p>
 
         <div className="mt-7 grid min-w-0 grid-cols-1 gap-2.5 sm:mt-8 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
           {tools.map((tool) => (

@@ -31,7 +31,7 @@ const PRODUCT_FAQ_ITEMS = [
   {
     question: "O teste na página inicial tem custo ou compromisso?",
     answer:
-      "Não. Você pode gerar uma lista de atividades gratuitamente, sem cadastro, uma única vez, com PDF para imprimir, e conhecer a qualidade do material antes de decidir assinar.",
+      "Não. Você pode gerar uma atividade gratuitamente, sem cadastro, uma única vez, com PDF para imprimir, e conhecer a qualidade antes de decidir assinar.",
   },
 ] as const;
 

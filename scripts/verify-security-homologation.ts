@@ -500,7 +500,35 @@ async function main() {
     classroom.includes(googleConfig.GOOGLE_FORMS_SCOPE),
     false,
   );
-  console.log("OK: escopos Google separados por Drive, Forms e Classroom");
+  const googleStatusRoute = readFileSync(
+    "src/app/api/google/status/route.ts",
+    "utf8",
+  );
+  const googleDocsButton = readFileSync(
+    "src/components/google/GoogleDocsExportButton.tsx",
+    "utf8",
+  );
+  const googleDriveButton = readFileSync(
+    "src/components/google/GoogleDriveExportButton.tsx",
+    "utf8",
+  );
+  const googleDocsService = readFileSync(
+    "src/server/google/google-docs-export-service.ts",
+    "utf8",
+  );
+  const googleDocsMaterialRoute = readFileSync(
+    "src/app/api/google/docs/from-material/route.ts",
+    "utf8",
+  );
+  assert.match(googleStatusRoute, /driveScopeGranted\s*=/);
+  assert.match(googleDocsButton, /driveScopeGranted\s*===\s*true/);
+  assert.match(googleDriveButton, /driveScopeGranted\s*===\s*true/);
+  assert.equal(
+    (googleDocsService.match(/getValidGoogleAccessTokenForScopes/g) || []).length,
+    3,
+  );
+  assert.match(googleDocsMaterialRoute, /getValidGoogleAccessTokenForScopes/);
+  console.log("OK: Google Docs e Drive exigem o escopo Drive antes de exportar");
 }
 
 main().catch((error: unknown) => {

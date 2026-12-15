@@ -62,6 +62,7 @@ export type GoogleIntegrationStatus = {
   connected: boolean;
   googleEmail: string | null;
   planifyEmail: string | null;
+  driveScopeGranted?: boolean;
   formsScopeGranted?: boolean;
   classroomScopeGranted?: boolean;
   missingClassroomScopes?: string[];
@@ -94,6 +95,7 @@ export async function fetchGoogleStatus(): Promise<GoogleIntegrationStatus> {
       connected: Boolean(data?.connected),
       googleEmail: data?.googleEmail || null,
       planifyEmail: data?.planifyEmail || null,
+      driveScopeGranted: Boolean(data?.driveScopeGranted),
       formsScopeGranted: Boolean(data?.formsScopeGranted),
       classroomScopeGranted: Boolean(data?.classroomScopeGranted),
       missingClassroomScopes: Array.isArray(data?.missingClassroomScopes)

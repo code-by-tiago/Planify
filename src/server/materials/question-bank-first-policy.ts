@@ -1,11 +1,16 @@
 import type { MaterialEngineInput, MaterialEngineType } from "./material-engine-types";
 import type { MaterialEngineRequest } from "./material-engine-types";
 
-/** Montagem completa do banco (entrega rápida, IA só para lacunas/genéricas). */
+/** Tipos aceitos apenas pelo fluxo legado de montagem explícita do banco. */
 export const FULL_BANK_ASSEMBLY_TYPES = new Set<MaterialEngineType>([
   "lista",
   "prova",
-  // atividade fora: bank-first reempacota questões em cards genéricos a)–e)
+]);
+
+export const AI_ONLY_MATERIAL_TYPES = new Set<MaterialEngineType>([
+  "prova",
+  "lista",
+  "atividade",
 ]);
 
 /** IA gera o material, mas recebe questões fortes do banco no contexto. */
@@ -22,6 +27,7 @@ export function resolveQuestionBankFirstMode(
     "tipoMaterial" | "incluirQuestoes" | "elevarQualidade"
   >,
 ): QuestionBankFirstMode {
+  if (AI_ONLY_MATERIAL_TYPES.has(request.tipoMaterial)) return "none";
   if (request.elevarQualidade) return "none";
 
   if (FULL_BANK_ASSEMBLY_TYPES.has(request.tipoMaterial)) {

@@ -5,9 +5,9 @@ import { INSTAGRAM_URL, InstagramIcon } from "./InstagramIcon";
 
 const FOOTER_LINKS = [
   { href: "/escolas", label: "Para escolas" },
-  { href: "/inclusao", label: "Inclusão" },
-  { href: "/pei", label: "PEI" },
-  { href: "/correcao", label: "Corretor IA" },
+  { href: "/gerador-de-provas-com-ia", label: "Provas com IA" },
+  { href: "/gerador-de-atividades-com-ia", label: "Atividades com IA" },
+  { href: "/dashboard?tipo=inclusao", label: "Inclusão" },
 ];
 
 export function LandingFooter() {
@@ -20,7 +20,7 @@ export function LandingFooter() {
         <div>
           <PlanifyBrand href="/" hideTagline dark />
           <p className="mt-4 max-w-xs text-sm font-medium leading-7 !text-white/90">
-            Planify IA Educacional: planejamentos, atividades, provas e documentos editáveis
+            Planify IA Educacional: planejamentos, provas, atividades e inclusão
             alinhados à BNCC.
           </p>
         </div>

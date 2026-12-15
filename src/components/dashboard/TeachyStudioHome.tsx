@@ -1,14 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import type { DashboardSectionId } from "@/lib/pro/dashboardViews";
 import { PlanifyIcon } from "@/components/pro/PlanifyIcons";
 import {
-  activePlanifyTools,
-  toolCategories,
+  primaryPlanifyTools,
   type PlanifyTool,
   type PlanifyToolId,
-  type ToolCategoryId,
 } from "@/lib/pro/planifyTools";
 
 type TeachyStudioHomeProps = {
@@ -18,26 +15,13 @@ type TeachyStudioHomeProps = {
   onTopicChange?: (topic: string) => void;
 };
 
-function filterTools(category: ToolCategoryId): PlanifyTool[] {
-  return activePlanifyTools.filter(
-    (tool) => category === "todos" || tool.category === category,
-  );
-}
-
 export default function TeachyStudioHome({
   onSelectTool,
   onSelectSection,
   initialTopic = "",
   onTopicChange,
 }: TeachyStudioHomeProps) {
-  const [category, setCategory] = useState<ToolCategoryId>("todos");
-
-  const hasActiveFilter = category !== "todos";
-  const filteredTools = useMemo(() => filterTools(category), [category]);
-  const showPlanejamentos = category === "todos" || category === "planejamento";
-  const categoryTabs = toolCategories.filter((entry) => entry.id !== "todos");
-  const extraSections = showPlanejamentos ? 1 : 0;
-  const resultCount = filteredTools.length + extraSections;
+  const filteredTools = primaryPlanifyTools;
 
   function persistTopic() {
     const tema = initialTopic.trim();
@@ -122,69 +106,21 @@ export default function TeachyStudioHome({
             <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-600">
-                  Ferramentas IA
+                  Quatro funções essenciais
                 </p>
                 <h2 className="mt-1 text-sm font-semibold tracking-tight text-slate-900 sm:text-base">
-                  {hasActiveFilter ? `${resultCount} resultado(s)` : "Todos os geradores"}
+                  Planeje, avalie e adapte seus materiais
                 </h2>
-              </div>
-              <div className="pl-hud-hub-category-scroll min-w-0 max-w-full lg:max-w-none">
-                <div className="pl-hud-hub-category-scroll-inner">
-                  <button
-                    type="button"
-                    onClick={() => setCategory("todos")}
-                    className={`pl-hud-hub-category-pill shrink-0 ${
-                      category === "todos" ? "pl-hud-hub-category-pill--active" : ""
-                    }`}
-                  >
-                    <PlanifyIcon name="spark" className="h-3.5 w-3.5" />
-                    Todos
-                  </button>
-                  {categoryTabs.map((cat) => {
-                    const active = category === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setCategory(cat.id)}
-                        className={`pl-hud-hub-category-pill shrink-0 ${
-                          active ? "pl-hud-hub-category-pill--active" : ""
-                        }`}
-                      >
-                        <PlanifyIcon name={cat.icon} className="h-3.5 w-3.5" />
-                        {cat.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <p className="mt-1 text-xs font-medium text-slate-500">
+                  Provas e atividades são criadas com IA. Tudo que você gerar fica em Meus Materiais.
+                </p>
               </div>
             </div>
 
             <div className="pl-hud-tools-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {showPlanejamentos ? renderPlanejamentosCard() : null}
+              {renderPlanejamentosCard()}
               {filteredTools.map((tool) => renderToolCard(tool))}
             </div>
-
-            {!showPlanejamentos && filteredTools.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-cyan-400/25 bg-white/70 px-6 py-12 text-center">
-                <p className="text-xs font-bold uppercase tracking-wide text-cyan-600">
-                  Nenhum resultado
-                </p>
-                <h3 className="mt-2 text-sm font-semibold text-slate-900">
-                  Nenhuma ferramenta encontrada
-                </h3>
-                <p className="mt-2 text-sm font-medium text-slate-600">
-                  Escolha outra categoria ou volte para ver todas as ferramentas.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setCategory("todos")}
-                  className="pl-hud-btn mt-5 rounded-xl px-5 py-2.5 text-xs font-semibold"
-                >
-                  Limpar filtros
-                </button>
-              </div>
-            ) : null}
           </section>
         </div>
       </div>

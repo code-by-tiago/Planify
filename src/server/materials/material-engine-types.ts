@@ -39,7 +39,7 @@ export const SLIDE_ACCENTS = [
 
 export type SlideAccent = (typeof SLIDE_ACCENTS)[number];
 
-/** @deprecated Ignored by server — bank-first pipeline is always internal. */
+/** @deprecated Ignored — provas, listas e atividades são geradas por IA. */
 export type MaterialGenerationMode = "hibrido" | "banco" | "ia";
 
 export type MaterialEngineRequest = {
@@ -94,7 +94,7 @@ export type MaterialEngineInput = {
   designSlides?: string;
   elevarQualidade?: boolean;
   problemasQualidade?: string[];
-  /** @deprecated Ignored — lista/prova always use internal bank-first pipeline. */
+  /** @deprecated Ignored — assessment generation always uses AI. */
   modoGeracao?: MaterialGenerationMode;
   idempotencyKey?: string;
   idempotency_key?: string;

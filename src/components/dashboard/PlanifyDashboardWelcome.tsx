@@ -1,7 +1,7 @@
 "use client";
 
 import { PlanifyIcon } from "@/components/pro/PlanifyIcons";
-import { planifyToolCount } from "@/lib/pro/planifyTools";
+import { landingPublicToolCount } from "@/lib/pro/teachyLanding";
 
 type PlanifyDashboardWelcomeProps = {
   topic?: string;
@@ -22,8 +22,8 @@ export function PlanifyDashboardWelcome({
         <span className="text-indigo-600">alinhados à BNCC.</span>
       </h1>
       <p className="mt-2 max-w-lg text-xs leading-snug text-slate-500">
-        Escolha uma ferramenta no menu à esquerda. O resultado abre aqui no painel
-        — foco total na qualidade do material que você gera e revisa.
+        Planejamentos, provas, atividades e inclusão em um só lugar. O que você
+        criar fica organizado em Meus Materiais.
       </p>
 
       {onTopicChange ? (
@@ -43,11 +43,11 @@ export function PlanifyDashboardWelcome({
       <ul className="mt-8 flex max-w-md flex-col gap-2 text-left text-sm font-semibold text-slate-600">
         <li className="flex items-start gap-2">
           <PlanifyIcon name="checkCircle" className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500" />
-          {planifyToolCount} ferramentas no menu lateral — um clique para abrir
+          {landingPublicToolCount} funções essenciais para a rotina docente
         </li>
         <li className="flex items-start gap-2">
           <PlanifyIcon name="checkCircle" className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500" />
-          BNCC, editor e exportação Google Docs no mesmo fluxo
+          Provas e atividades geradas por IA, com revisão antes de usar
         </li>
         <li className="flex items-start gap-2">
           <PlanifyIcon name="checkCircle" className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500" />

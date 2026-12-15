@@ -316,7 +316,6 @@ export default function PlanifyDashboardShell() {
               <PlanifyQuickNav
                 activeTool={Boolean(selectedToolId)}
                 activeSection={selectedSectionId}
-                onSelectInicio={selectInicio}
                 onSelectSection={selectSection}
               />
             ) : null}

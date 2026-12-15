@@ -2,15 +2,15 @@ import Link from "next/link";
 import { PlanifyIcon } from "@/components/pro/PlanifyIcons";
 import { PlanifyHudHeroVisual } from "@/components/public/landing/PlanifyHudHeroVisual";
 import {
-  landingGeneratorCount,
+  landingPublicToolCount,
   teachyPartnerLabels,
 } from "@/lib/pro/teachyLanding";
 
 const heroStats = [
-  { value: `${landingGeneratorCount}+`, label: "Geradores IA" },
+  { value: String(landingPublicToolCount), label: "Funções essenciais" },
   { value: "BNCC", label: "Alinhamento curricular" },
-  { value: "Google Docs", label: "Modelo oficial" },
-  { value: "Classroom", label: "Publicacao revisada" },
+  { value: "IA", label: "Provas e atividades" },
+  { value: "Meus Materiais", label: "Tudo organizado" },
 ] as const;
 
 export function TeachyHomeHero() {
@@ -27,17 +27,17 @@ export function TeachyHomeHero() {
               IA pedagógica para professores
             </span>
             <span className="pl-hud-landing-hero-badge-secondary">
-              BNCC · Google Classroom
+              Planejamento · Avaliação · Inclusão
             </span>
           </div>
 
           <h1 className="pl-hud-display pl-hud-landing-hero-title">
-            Materiais pedagógicos com IA{" "}
-            <span className="pl-hud-gradient-text">alinhados à BNCC.</span>
+            Quatro funções essenciais{" "}
+            <span className="pl-hud-gradient-text">para ensinar melhor.</span>
           </h1>
           <p className="pl-hud-landing-hero-subtitle">
-            Planejamentos, slides, provas e atividades estruturados para você revisar no editor —
-            com BNCC local, Material Engine e exportação ao Google Docs, Slides e Classroom.
+            Planejamentos oficiais, provas e atividades criadas com IA e recursos de inclusão.
+            Revise tudo antes de usar e encontre os materiais gerados em um só lugar.
           </p>
 
           <div className="pl-hud-landing-hero-ctas">

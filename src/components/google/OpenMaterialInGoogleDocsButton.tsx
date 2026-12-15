@@ -32,10 +32,14 @@ export function OpenMaterialInGoogleDocsButton({
 }: OpenMaterialInGoogleDocsButtonProps) {
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [driveScopeGranted, setDriveScopeGranted] = useState(false);
 
   useEffect(() => {
     void fetchGoogleStatus()
-      .then((status) => setConnected(Boolean(status.connected)))
+      .then((status) => {
+        setConnected(Boolean(status.connected));
+        setDriveScopeGranted(status.driveScopeGranted === true);
+      })
       .catch(() => setConnected(false));
   }, []);
 
@@ -44,14 +48,14 @@ export function OpenMaterialInGoogleDocsButton({
     setBusy(true);
     try {
       const status = await fetchGoogleStatus();
-      if (!status.connected) {
+      if (!status.connected || status.driveScopeGranted !== true) {
         const resolvedReturnTo = normalizeGoogleOAuthReturnTo(
           returnTo ||
             (typeof window !== "undefined"
               ? `${window.location.pathname}${window.location.search}`
               : "/dashboard?secao=marketplace"),
         );
-        await startGoogleOAuth(resolvedReturnTo);
+        await startGoogleOAuth(resolvedReturnTo, { scopePreset: "drive" });
         return;
       }
 
@@ -96,16 +100,20 @@ export function OpenMaterialInGoogleDocsButton({
       aria-label={
         busy
           ? "Abrindo no Google Docs…"
-          : connected
+          : connected && driveScopeGranted
             ? "Abrir no Google Docs"
-            : "Conectar Google e abrir no Docs"
+            : connected
+              ? "Autorizar Google Docs"
+              : "Conectar Google e abrir no Docs"
       }
       title={
         busy
           ? "Abrindo no Google Docs…"
-          : connected
+          : connected && driveScopeGranted
             ? "Abrir no Google Docs (arquivo original)"
-            : "Conectar Google e abrir no Docs"
+            : connected
+              ? "Autorizar Google Docs"
+              : "Conectar Google e abrir no Docs"
       }
     >
       <GoogleDocsIcon className={GOOGLE_PRODUCT_ICON_CLASS} />

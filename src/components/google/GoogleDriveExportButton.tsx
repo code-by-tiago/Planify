@@ -83,6 +83,13 @@ export function GoogleDriveExportButton({
         connecting: "Conectando…",
         connect: "Conectar Google",
       }}
+      isExportReady={(value) =>
+        value.connected && value.driveScopeGranted === true
+      }
+      needsExtraScope={(value) =>
+        Boolean(value.connected && value.driveScopeGranted !== true)
+      }
+      extraScopeLabel="Autorizar Google Drive"
       exportTitle={exportTitle}
       pendingStorageKey={GOOGLE_DRIVE_EXPORT_PENDING_KEY}
       getOAuthOptions={() => ({

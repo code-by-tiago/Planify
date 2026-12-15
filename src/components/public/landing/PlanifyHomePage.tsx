@@ -1,5 +1,4 @@
 import { LandingFaq } from "@/components/public/landing/LandingFaq";
-import { TeachyCommunitySection } from "@/components/public/landing/TeachyCommunitySection";
 import { TeachyFinalCta } from "@/components/public/landing/TeachyFinalCta";
 import { InclusionFocusSection } from "@/components/public/landing/InclusionFocusSection";
 import { LessonSimulatorSection } from "@/components/public/landing/LessonSimulatorSection";
@@ -40,7 +39,6 @@ export function PlanifyHomePage() {
       <InclusionFocusSection />
       <TeachyHomeFeatures />
       <TeachyHomeToolsGrid />
-      <TeachyCommunitySection />
       <TeachyPartnersBar />
       <TeachyFinalCta />
 

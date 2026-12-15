@@ -3,9 +3,8 @@
 import { useMemo, useState, type RefObject } from "react";
 import { PlanifyIcon } from "@/components/pro/PlanifyIcons";
 import {
-  activePlanifyTools,
-  planifyTools,
-  toolCategories,
+  primaryPlanifyTools,
+  primaryToolCategories,
   type PlanifyToolId,
   type ToolCategoryId,
 } from "@/lib/pro/planifyTools";
@@ -31,7 +30,7 @@ export function PlanifyDashboardToolbox({
 
   const filteredTools = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return activePlanifyTools.filter((tool) => {
+    return primaryPlanifyTools.filter((tool) => {
       const matchCat = category === "todos" || tool.category === category;
       const matchTerm =
         !term ||
@@ -42,7 +41,7 @@ export function PlanifyDashboardToolbox({
     });
   }, [category, query]);
 
-  const tabs = toolCategories.filter((c) => c.id !== "todos");
+  const tabs = primaryToolCategories;
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-white">

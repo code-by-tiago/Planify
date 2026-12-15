@@ -105,6 +105,10 @@ const {
 const { getEngineOutputIssues } = loadTsModule(
   "src/server/materials/material-engine-quality.ts",
 );
+const {
+  resolveQuestionBankFirstMode,
+  shouldRepairExamAfterEngine,
+} = loadTsModule("src/server/materials/question-bank-first-policy.ts");
 const { DISPLAY_FORMAT_CONTRACT } = loadTsModule(
   "src/server/materials/prova-engine-contract.ts",
 );
@@ -512,6 +516,37 @@ function testProvaListaQualityGate() {
     strongIssues,
     [],
     `prova forte deveria passar, recebido: ${strongIssues.join("; ")}`,
+  );
+}
+
+function testAiOnlyAssessmentGeneration() {
+  for (const tipoMaterial of ["prova", "lista", "atividade"]) {
+    assert.equal(
+      resolveQuestionBankFirstMode({
+        tipoMaterial,
+        incluirQuestoes: false,
+        elevarQualidade: false,
+      }),
+      "none",
+      `${tipoMaterial} deve gerar com IA sem consultar banco`,
+    );
+  }
+
+  assert.equal(
+    shouldRepairExamAfterEngine({
+      tipoMaterial: "prova",
+      incluirQuestoes: false,
+    }),
+    true,
+    "provas devem manter a revisão estrutural das questões geradas por IA",
+  );
+  assert.equal(
+    shouldRepairExamAfterEngine({
+      tipoMaterial: "lista",
+      incluirQuestoes: false,
+    }),
+    true,
+    "listas legadas devem manter a revisão estrutural das questões geradas por IA",
   );
 }
 
@@ -1371,6 +1406,7 @@ function main() {
   runTest("quality-score", testQualityScore);
   runTest("imagen-model", testImagenModelResolution);
   runTest("structured-display-contract", testStructuredDisplayContract);
+  runTest("ai-only-assessment-generation", testAiOnlyAssessmentGeneration);
   runTest("prova-lista-quality-gate", testProvaListaQualityGate);
   runTest("atividade-quality-gate", testAtividadeQualityGate);
   runTest("redacao-quality-gate", testRedacaoQualityGate);

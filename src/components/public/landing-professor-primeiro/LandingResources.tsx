@@ -29,7 +29,7 @@ export function LandingResources() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3">
           {RESOURCES.map((resource) => {
             const GoogleIcon =
               resource.title in GOOGLE_RESOURCE_ICONS

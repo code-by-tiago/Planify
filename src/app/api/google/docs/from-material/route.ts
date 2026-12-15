@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiPremiumAccess } from "@/server/auth/api-access";
 import { resolvePlanifyUserFromRequest } from "@/server/google/google-auth";
-import { getValidGoogleAccessToken } from "@/server/google/google-token-store";
+import { GOOGLE_DRIVE_FILE_SCOPE } from "@/server/google/google-config";
+import { getValidGoogleAccessTokenForScopes } from "@/server/google/google-token-store";
 import { uploadDocxAsGoogleDocument } from "@/server/google/google-drive";
 import { getGoogleConfigStatus } from "@/server/google/google-oauth";
 import { getSupabaseAdminClient } from "@/server/supabase/admin-client";
@@ -90,7 +91,12 @@ export async function POST(request: NextRequest) {
 
   try {
     const startedAt = Date.now();
-    const { accessToken, googleEmail } = await getValidGoogleAccessToken(googleUser.id);
+    const { accessToken, googleEmail } =
+      await getValidGoogleAccessTokenForScopes(
+        googleUser.id,
+        [GOOGLE_DRIVE_FILE_SCOPE],
+        "Google Docs",
+      );
     const buffer = Buffer.from(await fileData.arrayBuffer());
     const filename =
       String(material.file_name || "").trim() ||

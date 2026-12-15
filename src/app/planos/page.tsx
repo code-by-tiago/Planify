@@ -17,7 +17,7 @@ import { billingPlans } from "../../types/billing";
 export const metadata: Metadata = buildPageMetadata({
   title: "Plano Professor — R$ 24,90/mês",
   description:
-    "Planify Professor: ferramentas com IA, planejamentos BNCC, editor e exportação em um plano completo por R$ 24,90/mês.",
+    "Planify Professor: planejamentos, provas, atividades e inclusão com IA por R$ 24,90/mês.",
   path: "/planos",
 });
 
@@ -25,7 +25,7 @@ const planFaq = [
   {
     question: "O que está incluído?",
     answer:
-      "Ferramentas com IA, Planejamentos BNCC, editor, biblioteca, exportações e Comunidade Docente — tudo em uma assinatura.",
+      "As quatro funções do Planify: planejamentos, provas, atividades e inclusão. Os materiais gerados ficam salvos em Meus Materiais.",
   },
   {
     question: "Como começo depois de assinar?",
@@ -71,7 +71,7 @@ export default function PlanosPage() {
               </h1>
 
               <p className="mt-5 max-w-xl text-lg font-medium leading-8 text-slate-600">
-                Ferramentas com IA, planejamentos BNCC e exportação — uma assinatura
+                Planejamentos, provas, atividades e inclusão com IA — uma assinatura
                 simples, sem pacotes para comparar.
               </p>
             </div>

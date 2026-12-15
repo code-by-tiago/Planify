@@ -392,6 +392,14 @@ export const activePlanifyTools = planifyTools.filter(
   (tool) => !isAiToolDisabled(tool.id),
 );
 
+export const primaryPlanifyTools = activePlanifyTools.filter((tool) =>
+  ["prova", "atividade", "inclusao"].includes(tool.id),
+);
+
+export const primaryToolCategories = toolCategories.filter((category) =>
+  primaryPlanifyTools.some((tool) => tool.category === category.id),
+);
+
 export type AppNavPanel = "inicio" | DashboardSectionId | "external";
 
 export type AppNavItem = {
@@ -410,54 +418,10 @@ export type AppNavItem = {
 /** Navegação lateral — apenas páginas (sem ferramentas IA) */
 export const sidebarNavigation: AppNavItem[] = [
   {
-    label: "Painel do Gestor",
-    href: "/gestor",
-    icon: "clipboard",
-    panel: "diretor",
-    requiresDirectorAccess: true,
-  },
-  {
-    label: "Progresso BNCC",
-    href: "/dashboard?secao=bncc",
-    icon: "listChecks",
-    panel: "bncc",
-    requiresBnccAccess: true,
-    hideForManagerView: true,
-  },
-  {
-    label: "Editor",
-    href: "/dashboard?secao=editor",
-    icon: "editor",
-    panel: "editor",
-    hideForManagerView: true,
-  },
-  {
-    label: "Biblioteca",
-    href: "/dashboard?secao=biblioteca",
-    icon: "library",
-    panel: "biblioteca",
-    hideForManagerView: true,
-  },
-  {
-    label: "Comunidade",
-    href: "/dashboard?secao=marketplace",
-    icon: "market",
-    panel: "marketplace",
-    hideForManagerView: true,
-  },
-  {
     label: "Meus materiais",
     href: "/dashboard?secao=historico",
     icon: "history",
     panel: "historico",
-    hideForManagerView: true,
-  },
-  {
-    label: "Planos",
-    href: "/planos",
-    icon: "plans",
-    panel: "external",
-    hideForManagerView: true,
   },
 ];
 
@@ -520,4 +484,4 @@ export function filterSidebarNavigation(input: {
   });
 }
 
-export const planifyToolCount = activePlanifyTools.length;
+export const planifyToolCount = primaryPlanifyTools.length;

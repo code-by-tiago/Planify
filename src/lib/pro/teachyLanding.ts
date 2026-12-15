@@ -11,39 +11,39 @@ export const teachyHomeFeatures: {
   imageSide: "left" | "right";
 }[] = [
   {
-    title: "Crie o material perfeito",
+    title: "Planeje com a BNCC",
     description:
-      "O primeiro rascunho pronto em segundos. Adicione seu toque e refine em minutos com IA — listas, planos, provas e atividades alinhados à BNCC.",
+      "Crie matrizes anuais e trimestrais a partir dos modelos oficiais, mantendo conteúdos e habilidades em consonância.",
     cta: "Ver planos",
-    href: "/planos",
-    icon: "spark",
+    href: "/planejamento-escolar-com-ia",
+    icon: "clipboard",
     imageSide: "right",
   },
   {
-    title: "Planeje e avalie com IA",
+    title: "Crie provas com IA",
     description:
-      "Transforme seu tema em plano de aula, lista de exercícios ou prova — materiais coesos prontos para revisar no editor.",
-    cta: "Abrir painel",
-    href: "/dashboard",
-    icon: "layers",
+      "Gere questões novas, gabarito e critérios adequados à etapa, ao conteúdo e aos objetivos da turma.",
+    cta: "Criar prova",
+    href: "/gerador-de-provas-com-ia",
+    icon: "listChecks",
     imageSide: "left",
   },
   {
-    title: "Leve ao Classroom com seguranca",
+    title: "Prepare atividades",
     description:
-      "No editor, conecte o Google, salve o material no Drive, escolha uma ou varias turmas reais e publique no Classroom apos revisar. Tambem compartilhe com outros professores na Comunidade.",
-    cta: "Abrir editor",
-    href: "/dashboard?secao=editor",
-    icon: "externalLink",
+      "Crie propostas práticas com etapas, recursos e critérios de avaliação, prontas para revisar e adaptar.",
+    cta: "Criar atividade",
+    href: "/gerador-de-atividades-com-ia",
+    icon: "puzzle",
     imageSide: "right",
   },
   {
-    title: "Monte propostas de redação",
+    title: "Adapte para inclusão",
     description:
-      "Gere tema, textos motivadores, comando e critérios de avaliação alinhados à matriz ENEM ou escolar — pronto para aplicar na turma.",
-    cta: "Gerar redação",
-    href: "/dashboard?tipo=redacao",
-    icon: "pen",
+      "Ajuste materiais às necessidades dos estudantes com estratégias acessíveis e orientações pedagógicas.",
+    cta: "Acessar inclusão",
+    href: "/dashboard?tipo=inclusao",
+    icon: "spark",
     imageSide: "left",
   },
 ];
@@ -136,14 +136,13 @@ export const landingGeneratorCount = planifyToolCount;
 
 /** Total de cards na landing (#ferramentas): geradores + plano anual/trimestral. */
 export const landingPublicToolCount =
-  planifyToolCount + landingPlanejamentoTools.length;
+  planifyToolCount + 1;
 
 export const teachyPartnerLabels = [
   "BNCC",
-  "Google Classroom",
-  "Google Slides",
   "Modelo oficial",
-  `${landingGeneratorCount} ferramentas IA`,
-  "Comunidade",
-  "Editor integrado",
+  "Provas com IA",
+  "Atividades com IA",
+  "Inclusão",
+  "Meus Materiais",
 ];

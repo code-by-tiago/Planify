@@ -4,7 +4,9 @@ import { resolvePlanifyUserFromRequest } from "../../../../server/google/google-
 import { resolveFormsScopeGrantedForUser } from "../../../../server/google/google-forms-scope";
 import { getGoogleTokensForUser } from "../../../../server/google/google-token-store";
 import {
+  GOOGLE_DRIVE_FILE_SCOPE,
   GOOGLE_CLASSROOM_REQUIRED_SCOPES,
+  hasGoogleScope,
   hasRequiredGoogleClassroomScopes,
   resolveMissingGoogleScopes,
 } from "../../../../server/google/google-config";
@@ -18,6 +20,7 @@ export async function GET(_request: NextRequest) {
 
   let connected = false;
   let googleEmail: string | null = null;
+  let driveScopeGranted = false;
   let formsScopeGranted = false;
   let classroomScopeGranted = false;
   let missingClassroomScopes: string[] = [];
@@ -26,6 +29,8 @@ export async function GET(_request: NextRequest) {
     const tokens = await getGoogleTokensForUser(user.id).catch(() => null);
     connected = Boolean(tokens?.refreshToken);
     googleEmail = tokens?.googleEmail || null;
+    driveScopeGranted =
+      connected && hasGoogleScope(tokens?.scopes || [], GOOGLE_DRIVE_FILE_SCOPE);
     classroomScopeGranted =
       connected && hasRequiredGoogleClassroomScopes(tokens?.scopes || []);
     missingClassroomScopes = connected
@@ -51,6 +56,7 @@ export async function GET(_request: NextRequest) {
     connected,
     googleEmail,
     planifyEmail: user?.email ? String(user.email).trim().toLowerCase() : null,
+    driveScopeGranted,
     formsScopeGranted,
     classroomScopeGranted,
     missingClassroomScopes,

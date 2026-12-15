@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { GoogleDocumentExportBar } from "@/components/google/GoogleDocumentExportBar";
 import { MaterialGenerationSummaryPanel } from "@/components/materiais/MaterialGenerationSummary";
@@ -59,12 +58,10 @@ import {
 } from "@/lib/materiais/material-editor-flow";
 import { buildMaterialGenerationSummary } from "@/lib/materiais/material-generation-summary";
 import {
-  activePlanifyTools,
+  primaryPlanifyTools,
+  primaryToolCategories,
   getPlanifyTool,
   isActivePlanifyToolId,
-  planifyToolCount,
-  planifyTools,
-  toolCategories,
   type PlanifyToolId,
   type ToolCategoryId,
 } from "@/lib/pro/planifyTools";
@@ -75,7 +72,6 @@ import {
   GenerationErrorBanner,
   useRetryableAction,
 } from "@/lib/pro/generation-error-ui";
-import { readProvaInjectObservacoes } from "@/lib/banco-questoes/question-bank-storage";
 import { resolveUnifiedPipelineLabel } from "@/lib/materiais/unified-pipeline-labels";
 import {
   buildPedagogicalObservacoes,
@@ -88,20 +84,6 @@ import { PlanifyMaterialHubCard } from "@/components/materials/PlanifyMaterialHu
 
 const SELECT_FIELD_CLASS = HUD_FIELD_CLASS;
 const PATIENCE_THRESHOLD_MS = 60_000;
-const BancoQuestoesClient = dynamic(
-  () =>
-    import("@/app/banco-questoes/BancoQuestoesClient").then(
-      (module) => module.BancoQuestoesClient,
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="rounded-2xl border border-cyan-400/20 bg-cyan-50/60 px-4 py-5 text-sm font-semibold text-cyan-900">
-        Carregando o banco de questões…
-      </div>
-    ),
-  },
-);
 const LONG_GENERATION_TYPES = new Set([
   "prova",
   "lista",
@@ -286,7 +268,6 @@ export function MateriaisClient({
   );
   const [dificuldade, setDificuldade] = useState<Dificuldade>("media");
   const [formatoJogo, setFormatoJogo] = useState<FormatoJogo>("caca-palavras");
-  const [examCreationSource, setExamCreationSource] = useState<"ia" | "banco">("ia");
   const [incluirGabarito, setIncluirGabarito] = useState(true);
   const [resultadoHtml, setResultadoHtml] = useState("");
   const [resultadoEstrutura, setResultadoEstrutura] =
@@ -330,7 +311,7 @@ export function MateriaisClient({
       setModalAberto(true);
     }
 
-    if (toolCategories.some((category) => category.id === categoriaUrl)) {
+    if (primaryToolCategories.some((category) => category.id === categoriaUrl)) {
       setCategoria(categoriaUrl as ToolCategoryId);
     }
 
@@ -389,14 +370,6 @@ export function MateriaisClient({
       }
     };
   }, [loadPedagogicalContext]);
-
-  useEffect(() => {
-    if (tipo !== "prova" && tipo !== "lista") return;
-    const injected = readProvaInjectObservacoes();
-    if (!injected) return;
-    setObservacoes((prev) => (prev.trim() ? `${prev.trim()}\n\n${injected}` : injected));
-    setHintFeedback("Questões do banco importadas — revise e clique em Criar.");
-  }, [tipo]);
 
   const mode = useMemo(() => getPlanifyTool(tipo), [tipo]);
   const formFields = useMemo(() => getMaterialFormFieldConfig(tipo), [tipo]);
@@ -459,9 +432,6 @@ export function MateriaisClient({
 
   useEffect(() => {
     setQuantidade(defaultQuantityForTool(tipo));
-    if (tipo !== "prova" && tipo !== "lista") {
-      setExamCreationSource("ia");
-    }
     applyEducation(
       educationDefaultsForTool(tipo, {
         etapa,
@@ -487,7 +457,7 @@ export function MateriaisClient({
   const ferramentasFiltradas = useMemo(() => {
     const term = busca.trim().toLowerCase();
 
-    return activePlanifyTools.filter((item) => {
+    return primaryPlanifyTools.filter((item) => {
       const matchCategoria =
         categoria === "todos" || item.category === categoria;
       const matchBusca =
@@ -965,8 +935,6 @@ export function MateriaisClient({
       onBack={fecharPainel}
       backLabel={studioMode ? "Início" : "Catálogo"}
       formScrollAttr={studioMode}
-      fullWidth={isExamTool && examCreationSource === "banco"}
-      wrapFormPanel={!(isExamTool && examCreationSource === "banco")}
       form={
         <form onSubmit={gerarMaterial} className="space-y-5 max-lg:space-y-3 max-lg:pb-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -991,60 +959,6 @@ export function MateriaisClient({
             <DailyGenerationsBar tipoMaterial={tipo} />
           </div>
 
-          {isExamTool ? (
-            <section className="mt-5 rounded-2xl border border-cyan-400/25 bg-cyan-50/50 p-4">
-              <p className="text-xs font-black uppercase tracking-wide text-cyan-900">
-                Como deseja criar esta {tipo === "lista" ? "lista" : "prova"}?
-              </p>
-              <p className="mt-1 text-sm font-medium text-slate-600">
-                Escolha gerar questões inéditas com IA ou montar a avaliação com questões já
-                revisadas no seu banco.
-              </p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => setExamCreationSource("ia")}
-                  className={`rounded-xl border p-4 text-left transition ${
-                    examCreationSource === "ia"
-                      ? "border-cyan-600 bg-cyan-600 text-white shadow-sm"
-                      : "border-cyan-200 bg-white text-slate-800 hover:border-cyan-400"
-                  }`}
-                >
-                  <span className="block text-sm font-black">Gerar com IA</span>
-                  <span className={`mt-1 block text-xs font-medium ${
-                    examCreationSource === "ia" ? "text-cyan-50" : "text-slate-500"
-                  }`}>
-                    Crie questões novas a partir do seu tema e objetivos.
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExamCreationSource("banco")}
-                  className={`rounded-xl border p-4 text-left transition ${
-                    examCreationSource === "banco"
-                      ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
-                      : "border-emerald-200 bg-white text-slate-800 hover:border-emerald-400"
-                  }`}
-                >
-                  <span className="block text-sm font-black">Usar banco de questões</span>
-                  <span className={`mt-1 block text-xs font-medium ${
-                    examCreationSource === "banco" ? "text-emerald-50" : "text-slate-500"
-                  }`}>
-                    Pesquise, selecione e monte com questões do seu acervo.
-                  </span>
-                </button>
-              </div>
-            </section>
-          ) : null}
-
-          {isExamTool && examCreationSource === "banco" ? (
-            <BancoQuestoesClient
-              embedded
-              targetMaterial={tipo}
-              onBack={() => setExamCreationSource("ia")}
-            />
-          ) : (
-            <>
           {isRedacao ? (
             <p className="mt-3 rounded-xl border border-cyan-400/20 bg-cyan-50/60 px-4 py-3 text-sm font-semibold leading-6 text-cyan-900">
               Gera a proposta completa (tema, textos motivadores, comando e critérios)
@@ -1328,20 +1242,20 @@ export function MateriaisClient({
           ) : null}
 
           <div className="hidden lg:block">
-          <button
-            type="submit"
-            disabled={loading}
-            className="pl-hud-btn-generate mt-5 flex w-full items-center justify-center gap-2 px-6 py-4 text-sm disabled:cursor-not-allowed"
-          >
-            {loading ? (
-              "Gerando..."
-            ) : (
-              <>
-                <PlanifyIcon name="spark" className="h-4 w-4" />
-                Criar {mode.shortTitle}
-              </>
-            )}
-          </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="pl-hud-btn-generate mt-5 flex w-full items-center justify-center gap-2 px-6 py-4 text-sm disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                "Gerando..."
+              ) : (
+                <>
+                  <PlanifyIcon name="spark" className="h-4 w-4" />
+                  Criar {mode.shortTitle}
+                </>
+              )}
+            </button>
           </div>
 
           <MaterialToolMobileSubmitBar>
@@ -1354,8 +1268,6 @@ export function MateriaisClient({
             </button>
             <CreditsBalancePill />
           </MaterialToolMobileSubmitBar>
-            </>
-          )}
         </form>
       }
     />
@@ -1416,7 +1328,7 @@ export function MateriaisClient({
           </div>
 
           <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
-            {toolCategories.map((item) => {
+            {primaryToolCategories.map((item) => {
               const active = item.id === categoria;
 
               return (

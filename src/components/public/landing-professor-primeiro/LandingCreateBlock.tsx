@@ -10,22 +10,22 @@ const showcaseItems = [
     alt: "Prévia de um planejamento anual com tabela trimestral",
   },
   {
-    title: "PEI: Plano Individualizado",
-    href: "/pei",
-    image: "/marketing/create-showcase/pei-plano-individualizado.png",
-    alt: "Prévia de um PEI individualizado",
-  },
-  {
-    title: "Avaliação: Google Forms",
+    title: "Provas geradas com IA",
     href: "/gerador-de-provas-com-ia",
     image: "/marketing/create-showcase/avaliacao-google-forms.png",
-    alt: "Prévia de avaliação no Google Forms",
+    alt: "Prévia de uma prova com questões e gabarito",
   },
   {
-    title: "Atividade: Cruzadinha",
-    href: "/cruzadinha",
+    title: "Atividades para a turma",
+    href: "/gerador-de-atividades-com-ia",
     image: "/marketing/create-showcase/atividade-cruzadinha.png",
-    alt: "Prévia de atividade de cruzadinha",
+    alt: "Prévia de uma atividade pedagógica",
+  },
+  {
+    title: "Inclusão e adaptação curricular",
+    href: "/dashboard?tipo=inclusao",
+    image: "/marketing/create-showcase/pei-plano-individualizado.png",
+    alt: "Prévia de material adaptado para inclusão",
   },
 ] as const;
 

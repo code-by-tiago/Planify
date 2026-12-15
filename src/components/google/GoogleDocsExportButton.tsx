@@ -77,6 +77,13 @@ export function GoogleDocsExportButton({
         connecting: "Conectando…",
         connect: "Conectar Google",
       }}
+      isExportReady={(value) =>
+        value.connected && value.driveScopeGranted === true
+      }
+      needsExtraScope={(value) =>
+        Boolean(value.connected && value.driveScopeGranted !== true)
+      }
+      extraScopeLabel="Autorizar Google Docs"
       exportTitle="Exporta o documento para o Google Docs"
       pendingStorageKey={GOOGLE_DOCS_EXPORT_PENDING_KEY}
       getOAuthOptions={() => ({

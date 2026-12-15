@@ -16,8 +16,11 @@ import {
   uploadBufferToGoogleDrive,
   uploadDocxAsGoogleDocument,
 } from "./google-drive";
-import { requireGoogleConfig } from "./google-config";
-import { getValidGoogleAccessToken } from "./google-token-store";
+import {
+  GOOGLE_DRIVE_FILE_SCOPE,
+  requireGoogleConfig,
+} from "./google-config";
+import { getValidGoogleAccessTokenForScopes } from "./google-token-store";
 
 function safeFilename(value: string): string {
   const cleaned = String(value || "documento-planify")
@@ -218,7 +221,11 @@ export async function exportDocumentToGoogleDocs(
   userId: string,
   input: GoogleDocsExportInput,
 ): Promise<GoogleDocsExportResult> {
-  const { accessToken, googleEmail } = await getValidGoogleAccessToken(userId);
+  const { accessToken, googleEmail } = await getValidGoogleAccessTokenForScopes(
+    userId,
+    [GOOGLE_DRIVE_FILE_SCOPE],
+    "Google Docs",
+  );
   const title = String(input.title || "Documento Planify").trim() || "Documento Planify";
   const html = String(input.html || "").trim();
 
@@ -280,7 +287,11 @@ export async function saveDocumentToGoogleDrive(
   userId: string,
   input: GoogleDriveSaveInput,
 ): Promise<GoogleDriveSaveResult> {
-  const { accessToken, googleEmail } = await getValidGoogleAccessToken(userId);
+  const { accessToken, googleEmail } = await getValidGoogleAccessTokenForScopes(
+    userId,
+    [GOOGLE_DRIVE_FILE_SCOPE],
+    "Google Drive",
+  );
   const title = String(input.title || "Documento Planify").trim() || "Documento Planify";
   const html = String(input.html || "").trim();
 

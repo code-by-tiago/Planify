@@ -58,20 +58,6 @@ export const CREATE_OPTIONS = [
     accent: toolAccent("prova"),
   },
   {
-    id: "lista",
-    label: "Lista de exercícios",
-    icon: "listChecks" as const,
-    href: "/login",
-    accent: toolAccent("lista"),
-  },
-  {
-    id: "plano-aula",
-    label: "Plano de aula",
-    icon: "layers" as const,
-    href: "/login",
-    accent: toolAccent("plano-aula"),
-  },
-  {
     id: "atividades",
     label: "Atividades",
     icon: "puzzle" as const,
@@ -91,18 +77,11 @@ export const RESOURCES = [
     icon: "checkCircle" as const,
   },
   {
-    title: "Biblioteca",
+    title: "Meus Materiais",
     category: "Organização",
     description:
-      "Salve, organize e reabra planejamentos e materiais que você já gerou ou importou no painel.",
+      "Encontre, organize e reabra planejamentos e materiais que você já gerou.",
     icon: "library" as const,
-  },
-  {
-    title: "Comunidade",
-    category: "Colaboração",
-    description:
-      "Publique materiais e reutilize modelos compartilhados por outros professores da plataforma.",
-    icon: "market" as const,
   },
   {
     title: "Exportação Google",

@@ -1,9 +1,6 @@
 import { redirect } from "next/navigation";
 
-/**
- * Compatibilidade para links antigos: o banco agora é uma etapa de Provas e
- * Listas de exercícios, não uma ferramenta independente.
- */
+/** Links antigos do banco de questões levam à criação de prova com IA. */
 export default function BancoQuestoesRedirectPage() {
   redirect("/materiais?tipo=prova");
 }

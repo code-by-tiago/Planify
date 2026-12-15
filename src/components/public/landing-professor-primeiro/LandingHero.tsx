@@ -29,8 +29,8 @@ export function LandingHero() {
           </h1>
 
           <p className="mt-5 max-w-xl text-base font-medium leading-7 text-slate-600 sm:text-lg sm:leading-8">
-            Planejamentos, atividades e avaliações alinhados à BNCC em um só lugar.
-            Crie com confiança e mantenha o foco na aprendizagem.
+            Planejamentos oficiais, provas e atividades geradas com IA e recursos
+            de inclusão, em um só lugar.
           </p>
         </div>
 

@@ -168,18 +168,24 @@ function main() {
   const trimTipo = getOfficialPlanningTipo(
     normalizeOfficialPlanningPayload(PAYLOAD_TRIM, "planejamento:trimestral", "plan_key_trim2"),
   );
-  const trim2Buf = buildOfficialPlanningDocx(
-    normalizeOfficialPlanningPayload(
-      { ...PAYLOAD_ANUAL, trimestre: "2" },
-      "planejamento:trimestral",
-      "plan_key_trim2",
-    ),
-    { documentType: "planejamento:trimestral", documentId: "plan_key_trim2" },
-  );
+  let trim2MissingAnnualItemsRejected = false;
+  try {
+    buildOfficialPlanningDocx(
+      normalizeOfficialPlanningPayload(
+        { ...PAYLOAD_ANUAL, trimestre: "2" },
+        "planejamento:trimestral",
+        "plan_key_trim2",
+      ),
+      { documentType: "planejamento:trimestral", documentId: "plan_key_trim2" },
+    );
+  } catch (error) {
+    trim2MissingAnnualItemsRejected =
+      error instanceof Error &&
+      error.message.includes("não possui conteúdos para o 2º trimestre");
+  }
   auditLog("TRIM", "verify-google-export-readiness.mjs", "trimestral template routing", {
     trimTipo,
-    trim2DistinctFromAnual: !trim2Buf.equals(anualBuf),
-    trim2MatchesTrim1: trim2Buf.equals(trimBuf),
+    trim2MissingAnnualItemsRejected,
   });
 
   const bundleMetaPayload = buildOfficialPlanningPayloadFromEditorMeta(
@@ -283,7 +289,7 @@ function main() {
     !isZipDocument(trimBuf) ||
     anualBuf.equals(trimBuf) ||
     trimTipo !== "trimestral" ||
-    trim2Buf.equals(anualBuf) ||
+    !trim2MissingAnnualItemsRejected ||
     bundleMetaPayload?.tipoPlanejamento !== "trimestral" ||
     bundleMetaPayload?.trimestre !== "2" ||
     !missingMatrixThrows ||

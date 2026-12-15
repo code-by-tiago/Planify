@@ -5,6 +5,10 @@ import { NextRequest } from "next/server";
 const ownerEmail = "planify-auth-guard@example.test";
 const ownerId = "7f6a63ac-2ee4-4d81-90db-6ee59c455cdf";
 const inactiveAdminId = "f1b6fada-ea47-483a-86a2-b398f36b2fa0";
+const allowlistedOwnerId = "93c2532e-7f11-4cb0-868f-e0d936bf1e2f";
+const blockedOwnerId = "a39b3dc8-d21f-43f3-a697-6320287954ea";
+const allowlistedOwnerEmail = "configured-owner@example.test";
+const blockedOwnerEmail = "blocked-configured-owner@example.test";
 const jsonHeaders = { "Content-Type": "application/json" };
 
 function makeJwt(payload: Record<string, unknown>) {
@@ -24,6 +28,14 @@ async function main() {
     email: ownerEmail,
     role: "admin",
   });
+  const allowlistedOwnerToken = makeJwt({
+    sub: allowlistedOwnerId,
+    email: allowlistedOwnerEmail,
+  });
+  const blockedOwnerToken = makeJwt({
+    sub: blockedOwnerId,
+    email: blockedOwnerEmail,
+  });
 
   const server = createServer((request, response) => {
     if (request.url?.startsWith("/auth/v1/user")) {
@@ -39,6 +51,21 @@ async function main() {
           JSON.stringify({
             id: inactiveAdminId,
             email: "inactive-admin@example.test",
+          }),
+        );
+        return;
+      }
+
+      if (
+        request.headers.authorization === `Bearer ${allowlistedOwnerToken}` ||
+        request.headers.authorization === `Bearer ${blockedOwnerToken}`
+      ) {
+        const isBlocked = request.headers.authorization === `Bearer ${blockedOwnerToken}`;
+        response.writeHead(200, jsonHeaders);
+        response.end(
+          JSON.stringify({
+            id: isBlocked ? blockedOwnerId : allowlistedOwnerId,
+            email: isBlocked ? blockedOwnerEmail : allowlistedOwnerEmail,
           }),
         );
         return;
@@ -78,6 +105,30 @@ async function main() {
             },
           ]),
         );
+      } else if (profileId === allowlistedOwnerId) {
+        response.end(
+          JSON.stringify([
+            {
+              id: allowlistedOwnerId,
+              role: "teacher",
+              status: "active",
+              is_admin: false,
+              is_owner: false,
+            },
+          ]),
+        );
+      } else if (profileId === blockedOwnerId) {
+        response.end(
+          JSON.stringify([
+            {
+              id: blockedOwnerId,
+              role: "owner",
+              status: "blocked",
+              is_admin: true,
+              is_owner: true,
+            },
+          ]),
+        );
       } else {
         response.end("[]");
       }
@@ -98,6 +149,7 @@ async function main() {
   process.env.NEXT_PUBLIC_SUPABASE_URL = `http://127.0.0.1:${address.port}`;
   process.env.SUPABASE_SERVICE_ROLE_KEY = "local-test-key";
   process.env.PLANIFY_ADMIN_EMAIL = ownerEmail;
+  process.env.PLANIFY_OWNER_EMAILS = `${allowlistedOwnerEmail},${blockedOwnerEmail}`;
   process.env.PLANIFY_ADMIN_USER_ID = ownerId;
 
   try {
@@ -147,7 +199,21 @@ async function main() {
     assert.equal(adminFromInactiveToken.authenticated, true);
     assert.equal(adminFromInactiveToken.isAdmin, false);
 
+    const allowlistedOwner = await resolveOwnerAccess(allowlistedOwnerToken);
+    assert.equal(allowlistedOwner.authenticated, true);
+    assert.equal(allowlistedOwner.isOwner, true);
+    const allowlistedAdmin = await resolveAdminAccess(allowlistedOwnerToken);
+    assert.equal(allowlistedAdmin.isAdmin, true);
+    assert.equal(allowlistedAdmin.access.user?.isOwner, true);
+
+    const blockedOwner = await resolveOwnerAccess(blockedOwnerToken);
+    assert.equal(blockedOwner.authenticated, true);
+    assert.equal(blockedOwner.isOwner, false);
+    const blockedAdmin = await resolveAdminAccess(blockedOwnerToken);
+    assert.equal(blockedAdmin.isAdmin, false);
+
     console.log("OK: forged claims denied; inactive admin denied; active owner retained");
+    console.log("OK: configured owner email restored; explicitly blocked owner denied");
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()));

@@ -1,9 +1,23 @@
+import { isOwnerEmail } from "./owner-emails";
+
 export type ProfileAuthorizationFields = {
   role?: string | null;
   status?: string | null;
   is_admin?: boolean | null;
   is_owner?: boolean | null;
 };
+
+export function isAuthorizedOwnerProfile(
+  profile: ProfileAuthorizationFields | null | undefined,
+  email: string | null | undefined,
+): boolean {
+  const status = String(profile?.status || "").toLowerCase();
+  if (status === "inactive" || status === "blocked") {
+    return false;
+  }
+
+  return isActiveOwnerProfile(profile) || isOwnerEmail(email);
+}
 
 export function isActiveOwnerProfile(
   profile: ProfileAuthorizationFields | null | undefined,

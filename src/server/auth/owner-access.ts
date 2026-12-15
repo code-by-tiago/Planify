@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { getOwnerEmails } from "./owner-emails";
 import { getSupabaseAdminClient } from "../supabase/admin-client";
-import { isActiveOwnerProfile } from "./profile-roles";
+import { isAuthorizedOwnerProfile } from "./profile-roles";
 
 const PREMIUM_COOKIE_NAME = "planify_access";
 const ADMIN_COOKIE_NAME = "planify_admin_access";
@@ -55,19 +55,21 @@ async function getTokenProfile(token: string | null): Promise<{
       .maybeSingle();
 
     if (profileError) {
+      const email = normalizeEmail(data.user.email);
       return {
-        email: "",
-        userId: null,
+        email,
+        userId: normalizeId(data.user.id) || null,
         source: "supabase-profile-error",
-        isOwner: false,
+        isOwner: isAuthorizedOwnerProfile(null, email),
       };
     }
 
+    const email = normalizeEmail(data.user.email);
     return {
-      email: normalizeEmail(data.user.email),
+      email,
       userId: normalizeId(data.user.id) || null,
       source: "supabase-auth",
-      isOwner: isActiveOwnerProfile(profile),
+      isOwner: isAuthorizedOwnerProfile(profile, email),
     };
   } catch {
     return {

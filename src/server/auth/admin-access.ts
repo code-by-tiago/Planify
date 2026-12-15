@@ -32,7 +32,9 @@ export async function resolveAdminAccess(
   const userId = normalizeId(access.user?.id);
   const authenticated = Boolean(access.authenticated && userId);
   const isAdmin = Boolean(
-    authenticated && access.user?.status === "active" && access.user.isAdmin,
+    authenticated &&
+      access.user?.isAdmin &&
+      (access.user.isOwner || access.user.status === "active"),
   );
 
   return {

@@ -5,7 +5,7 @@ import {
 import { getSupabaseAdminClient } from "../supabase/admin-client";
 import {
   isActiveAdminProfile,
-  isActiveOwnerProfile,
+  isAuthorizedOwnerProfile,
 } from "./profile-roles";
 
 type PremiumAccessUser = {
@@ -190,8 +190,8 @@ export async function verifyPremiumAccess(
   const email = String(data.user.email || profile?.email || "")
     .trim()
     .toLowerCase();
-  const isOwner = isActiveOwnerProfile(profile);
-  const isAdmin = isActiveAdminProfile(profile);
+  const isOwner = isAuthorizedOwnerProfile(profile, email);
+  const isAdmin = isOwner || isActiveAdminProfile(profile);
 
   const user: PremiumAccessUser = {
     id: data.user.id,

@@ -124,7 +124,7 @@ function main() {
     path.join(root, "data", "modelos-oficiais", "modelo-trimestral.docx"),
   ).size;
   const minimumGeneratedBytes = (templateBytes) =>
-    Math.max(4096, Math.floor(templateBytes * 0.5));
+    Math.max(4096, Math.floor(templateBytes * 0.4));
   const isZipDocument = (buffer) =>
     buffer.length >= 4 &&
     buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]));

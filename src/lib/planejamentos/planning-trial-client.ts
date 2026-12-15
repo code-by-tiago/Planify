@@ -7,6 +7,7 @@ import type {
   PlanningAiPayload,
   PlanningAiResult,
 } from "@/server/planejamentos/planning-ai-service";
+import type { PlanningTrialOfficialPreview } from "@/lib/planejamentos/planning-trial-storage";
 
 export type PlanningTrialStatus = {
   limited: boolean;
@@ -18,6 +19,7 @@ export type PlanningTrialGenerationResult = PlanningAiResult & {
   error?: { message?: string; code?: string };
   warning?: string;
   alertas?: string[];
+  officialPreview?: PlanningTrialOfficialPreview;
 };
 
 export async function fetchPlanningTrialStatus(): Promise<PlanningTrialStatus> {

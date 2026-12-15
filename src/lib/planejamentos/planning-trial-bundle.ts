@@ -1,13 +1,11 @@
 import type { PacoteTrimestralAnual } from "@/lib/planejamentos/planning-editor-bundle";
-import { buildPlanningEditorHtml, type GeneratedPlanningHtml } from "@/lib/planejamentos/planning-editor-html";
+import type { GeneratedPlanningHtml } from "@/lib/planejamentos/planning-editor-html";
 import type {
   PlanningTrialBundleTab,
+  PlanningTrialOfficialPreview,
   PlanningTrialStoredDocument,
 } from "@/lib/planejamentos/planning-trial-storage";
-import {
-  trimestralCargaHorariaLabel,
-  type TrimestralPlanningLike,
-} from "@/lib/planejamentos/planning-trimestral-from-annual";
+import type { TrimestralPlanningLike } from "@/lib/planejamentos/planning-trimestral-from-annual";
 
 export type PlanningTrialFormSnapshot = {
   escola: string;
@@ -31,6 +29,7 @@ export function buildPlanningTrialStoredDocument(params: {
   planning: GeneratedPlanningHtml;
   trimestres: number[];
   trimestralPlans: Partial<Record<number, TrimestralPlanningLike>> | null;
+  officialPreview: PlanningTrialOfficialPreview;
   activeTabId?: string;
   qualityScore?: number | null;
   qualityIssues?: string[];
@@ -40,6 +39,7 @@ export function buildPlanningTrialStoredDocument(params: {
     planning,
     trimestres,
     trimestralPlans,
+    officialPreview,
     activeTabId = "anual",
     qualityScore,
     qualityIssues,
@@ -50,10 +50,7 @@ export function buildPlanningTrialStoredDocument(params: {
       id: "anual",
       label: "Anual",
       title: planning.titulo || "Planejamento anual",
-      html: buildPlanningEditorHtml(
-        { ...form, tipoPlanejamento: "anual" },
-        planning,
-      ),
+      html: requireOfficialTrialPreview(officialPreview.annual, "anual"),
     },
   ];
 
@@ -61,18 +58,14 @@ export function buildPlanningTrialStoredDocument(params: {
     const trimPlan = trimestralPlans?.[trimestre];
     if (!trimPlan?.conteudos?.length) continue;
 
-    const trimForm = {
-      ...form,
-      tipoPlanejamento: "trimestral" as const,
-      trimestre: String(trimestre),
-      cargaHoraria: trimestralCargaHorariaLabel(trimPlan.conteudos),
-    };
-
     tabs.push({
       id: `trim${trimestre}`,
       label: `${trimestre}º trimestre`,
       title: trimPlan.titulo || `${trimestre}º trimestre`,
-      html: buildPlanningEditorHtml(trimForm, trimPlan),
+      html: requireOfficialTrialPreview(
+        officialPreview.trimestrais[trimestre],
+        `${trimestre}º trimestre`,
+      ),
     });
   }
 
@@ -90,4 +83,15 @@ export function buildPlanningTrialStoredDocument(params: {
     qualityIssues,
     savedAt: new Date().toISOString(),
   };
+}
+
+function requireOfficialTrialPreview(
+  html: string | undefined,
+  label: string,
+): string {
+  if (!html?.includes('data-planify-html-source="official-docx"')) {
+    throw new Error(`A prévia oficial do ${label} não foi gerada corretamente.`);
+  }
+
+  return html;
 }

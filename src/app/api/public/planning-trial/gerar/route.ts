@@ -3,6 +3,11 @@ import { UnifiedQualityGateError } from "@/lib/materiais/unified-quality-gate";
 import { generatePlanningWithAI } from "@/server/planejamentos/planning-ai-service";
 import { validatePlanningPayload } from "@/server/planejamentos/planning-validation";
 import type { PlanningAiPayload } from "@/server/planejamentos/planning-ai-service";
+import { buildOfficialPlanningEditorHtml } from "@/server/planejamentos/official-planning-editor-html";
+import { buildTrimestralPlanningFromAnnual } from "@/lib/planejamentos/planning-trimestral-from-annual";
+import { trimestralCargaHorariaLabel } from "@/lib/planejamentos/planning-trimestral-from-annual";
+import type { OfficialPlanningPayload } from "@/server/planejamentos/official-planning-docx";
+import type { PlanningTrialOfficialPreview } from "@/lib/planejamentos/planning-trial-storage";
 import { isPlanningTrialRequestOriginAllowed } from "@/server/public/planning-trial-origin";
 import {
   applyPlanningTrialUsageCookies,
@@ -123,6 +128,51 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const annualMatrix = {
+      ...result.planejamento,
+      tipoPlanejamento: "anual" as const,
+    };
+    const officialContext = {
+      escola: trialPayload.escola,
+      professor: trialPayload.professor,
+      turma: trialPayload.turma ?? trialPayload.className ?? undefined,
+      etapa: trialPayload.etapa,
+      anoSerie: trialPayload.anoSerie,
+      areaConhecimento: trialPayload.areaConhecimento,
+      componenteCurricular: trialPayload.componenteCurricular,
+      cargaHoraria: trialPayload.cargaHoraria,
+      objetivos: trialPayload.objetivos,
+      objetivosGerais: trialPayload.objetivosGerais,
+      observacoes: trialPayload.observacoes,
+    };
+    const annualPreviewPayload: OfficialPlanningPayload = {
+      ...officialContext,
+      tipoPlanejamento: "anual",
+      matrizPlanejamento: annualMatrix,
+    };
+    const officialPreview: PlanningTrialOfficialPreview = {
+      annual: buildOfficialPlanningEditorHtml(annualPreviewPayload).html,
+      trimestrais: {},
+    };
+
+    for (const trimestre of [1, 2, 3]) {
+      const trimestralPlan = buildTrimestralPlanningFromAnnual(
+        annualMatrix,
+        trimestre,
+      );
+      if (trimestralPlan.conteudos.length === 0) continue;
+
+      const trimestralPreviewPayload: OfficialPlanningPayload = {
+        ...officialContext,
+        tipoPlanejamento: "trimestral",
+        trimestre,
+        cargaHoraria: trimestralCargaHorariaLabel(trimestralPlan.conteudos),
+        matrizPlanejamento: trimestralPlan,
+      };
+      officialPreview.trimestrais[trimestre] =
+        buildOfficialPlanningEditorHtml(trimestralPreviewPayload).html;
+    }
+
     const consume = await tryConsumePlanningTrialUsage(request, fingerprint);
 
     if (!consume.consumed) {
@@ -140,6 +190,7 @@ export async function POST(request: NextRequest) {
 
     const response = NextResponse.json({
       ...result,
+      officialPreview,
       success: result.success,
       materialId: null,
       persistWarning: null,

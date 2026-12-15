@@ -51,7 +51,7 @@ import {
   requestPlanningTrialGeneration,
 } from "@/lib/planejamentos/planning-trial-client";
 import { PLANNING_TRIAL_DEMO_PRESETS } from "@/lib/planejamentos/planning-trial-demo-presets";
-import { savePlanningTrialDocument, readPlanningTrialDocument, clearPlanningTrialDocument } from "@/lib/planejamentos/planning-trial-storage";
+import { savePlanningTrialDocument, readPlanningTrialDocument, clearPlanningTrialDocument, type PlanningTrialOfficialPreview } from "@/lib/planejamentos/planning-trial-storage";
 import {
   buildPlanningTrialStoredDocument,
   previewMatrizKeyToTabId,
@@ -461,6 +461,8 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
   const [wizardStep, setWizardStep] = useState<PlanningWizardStep>(1);
   const [trialLimited, setTrialLimited] = useState(false);
   const [trialExampleLoaded, setTrialExampleLoaded] = useState(false);
+  const [trialOfficialPreview, setTrialOfficialPreview] =
+    useState<PlanningTrialOfficialPreview | null>(null);
 
   const bnccSuggestUrl = trialMode
     ? getPlanningTrialBnccSuggestUrl()
@@ -1284,6 +1286,8 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
       const data = trialMode
         ? await requestPlanningTrialGeneration(payload)
         : await requestPlanningGeneration(payload);
+      const officialTrialPreview =
+        "officialPreview" in data ? data.officialPreview : undefined;
 
       if (!trialMode) {
         window.dispatchEvent(new Event("planify:credits-changed"));
@@ -1316,6 +1320,10 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
       setLastGenerationPayload(payload);
 
       if (trialMode) {
+        if (!officialTrialPreview) {
+          throw new Error("A prévia nos modelos oficiais não foi gerada para o teste grátis.");
+        }
+        setTrialOfficialPreview(officialTrialPreview);
         const trialDoc = buildPlanningTrialStoredDocument({
           form: {
             escola: form.escola,
@@ -1331,6 +1339,7 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
           planning,
           trimestres: trimestresSelecionados,
           trimestralPlans,
+          officialPreview: officialTrialPreview,
           activeTabId: "anual",
           qualityScore:
             typeof data.qualityScore === "number" ? data.qualityScore : null,
@@ -1587,6 +1596,10 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
       }
 
       if (generatedPlanning) {
+        if (!trialOfficialPreview) {
+          setError("A prévia nos modelos oficiais não está disponível. Gere o pacote novamente.");
+          return;
+        }
         const trimestresSelecionados = pacoteTrimestralAnualToTrimestres(
           form.pacoteTrimestralAnual,
         );
@@ -1606,6 +1619,7 @@ export function PlanejamentosClient({ trialMode = false }: { trialMode?: boolean
             planning: generatedPlanning,
             trimestres: trimestresSelecionados,
             trimestralPlans: generatedTrimestralPlans,
+            officialPreview: trialOfficialPreview,
             activeTabId,
           }),
         );

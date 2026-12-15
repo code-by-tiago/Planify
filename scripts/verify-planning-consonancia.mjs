@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Smoke checks for annual→trimestral planning consonance wiring.
- * Trimestrais são sempre extraídos do anual (sem geração standalone).
+ * No pacote anual, trimestres são extraídos da matriz anual;
+ * matrizes trimestrais independentes preservam sua ordem original.
  * Run: node scripts/verify-planning-consonancia.mjs
  */
 
@@ -22,7 +23,11 @@ const requiredSnippets = [
   },
   {
     file: "src/server/planejamentos/official-planning-docx.ts",
-    includes: ["resolveMatrixForDocument", "buildOfficialPlanningDocx"],
+    includes: [
+      "buildTrimestralPlanningFromAnnual",
+      "renumberTrimestralMatrixItems",
+      "buildOfficialPlanningDocx",
+    ],
   },
   {
     file: "src/app/planejamentos/PlanejamentosClient.tsx",

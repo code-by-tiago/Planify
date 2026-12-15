@@ -13,6 +13,11 @@ export type PlanningTrialBundleTab = {
   html: string;
 };
 
+export type PlanningTrialOfficialPreview = {
+  annual: string;
+  trimestrais: Partial<Record<number, string>>;
+};
+
 export type PlanningTrialFormSnapshot = {
   escola: string;
   professor: string;

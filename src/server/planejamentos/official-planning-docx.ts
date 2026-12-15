@@ -3,8 +3,9 @@ import path from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { PlanningAiResult, PlanningMatrixItem, PlanningSkill } from "./planning-ai-service";
 import {
+  buildTrimestralPlanningFromAnnual,
   extractAnnualItemsForTrimester,
-  resolveMatrixForDocument,
+  renumberTrimestralMatrixItems,
 } from "@/lib/planejamentos/planning-trimestral-from-annual";
 import { splitTopicLines } from "@/lib/bncc/split-topic-lines";
 import {
@@ -423,6 +424,42 @@ function findRanges(xml: string, tag: string): XmlRange[] {
   return result;
 }
 
+function findSmallestEnclosingElement(
+  xml: string,
+  tag: string,
+  target: XmlRange,
+): XmlRange | null {
+  const tokenPattern = new RegExp(`<\\/?${tag}(?=[\\s>/])[^>]*>`, "g");
+  const stack: Array<{ start: number }> = [];
+  let smallest: XmlRange | null = null;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenPattern.exec(xml))) {
+    if (match[0].startsWith("</")) {
+      const opening = stack.pop();
+
+      if (
+        opening &&
+        opening.start <= target.start &&
+        match.index + match[0].length >= target.end
+      ) {
+        const range = {
+          start: opening.start,
+          end: match.index + match[0].length,
+          xml: xml.slice(opening.start, match.index + match[0].length),
+        };
+        if (!smallest || range.end - range.start < smallest.end - smallest.start) {
+          smallest = range;
+        }
+      }
+    } else if (!match[0].endsWith("/>")) {
+      stack.push({ start: match.index });
+    }
+  }
+
+  return smallest;
+}
+
 function textFromXml(xml: string): string {
   return decodeXml(
     xml
@@ -764,7 +801,7 @@ function fieldValueForText(text: string, payload: OfficialPlanningPayload): stri
     return getString(payload, ["areaConhecimento"], "Área do conhecimento");
   }
 
-  if (normalized.includes("turma")) {
+  if (normalized.includes("turma") && !normalized.includes("organizacao")) {
     return getString(payload, ["turma", "className", "anoSerie", "serie", "ano"], "Turma");
   }
 
@@ -1383,6 +1420,7 @@ function weeklySteps(item: PlanningMatrixItem, weeks: number): string[] {
 function fillTrimestralExperienceTable(
   table: TableInfo,
   item: PlanningMatrixItem,
+  lessonIndex: number,
 ): string {
   const trimItem = trimestralMatrixItem(item);
 
@@ -1395,6 +1433,30 @@ function fillTrimestralExperienceTable(
     const label = normalizeSearch(row.cells[0]?.text || "");
     const weeks = row.cells.length - 1;
     const values: Array<Primitive | null> = row.cells.map(() => null);
+
+    if (label.startsWith("semana")) {
+      const start = Math.max(1, parseNumber(trimItem.aulaInicio, lessonIndex + 1));
+      const end = Math.max(start, parseNumber(trimItem.aulaFim, start));
+      const periods = Math.max(1, parseNumber(trimItem.periodos, end - start + 1));
+      const periodLabel = periods === 1 ? "período" : "períodos";
+      const weekLabel =
+        start === end
+          ? `Semana ${start} (${periods} ${periodLabel})`
+          : `Semana ${start} e ${end} (${periods} ${periodLabel})`;
+      const content = [
+        trimItem.metodologia || "",
+        formatMateriaisRecursosNecessarios(trimItem),
+        trimItem.etapas || trimItem.metodologia || "",
+        trimItem.evidencias || "",
+        trimItem.avaliacao || "",
+      ];
+
+      values[0] = weekLabel;
+      content.forEach((value, index) => {
+        values[index + 1] = value;
+      });
+      return replaceCellsInRow(row.xml, values);
+    }
 
     if (!label && text.includes("semana")) {
       return row.xml;
@@ -1468,39 +1530,168 @@ function fillReferenceTrimestralTemplate(
   tables: TableInfo[],
   items: PlanningMatrixItem[],
   payload: OfficialPlanningPayload,
+  trimestre: number,
 ): string | null {
-  const lessonTable = tables.find(isTrimestralLessonDetailsTable);
-  const experienceTable = tables.find(isTrimestralExperienceTable);
-  const projectTable = tables.find(isTrimestralProjectTable);
+  const lessonTables = tables.filter(isTrimestralLessonDetailsTable);
+  const experienceTables = tables.filter(isTrimestralExperienceTable);
+  const projectTables = tables.filter(isTrimestralProjectTable);
 
-  if (
-    !lessonTable ||
-    !experienceTable ||
-    !projectTable ||
-    lessonTable.start >= experienceTable.start ||
-    experienceTable.start >= projectTable.start
-  ) {
+  if (lessonTables.length < 3) {
     return null;
   }
 
-  const betweenLessonAndExperience = documentXml.slice(lessonTable.end, experienceTable.start);
-  const betweenExperienceAndProject = documentXml.slice(experienceTable.end, projectTable.start);
-  const pageBreak = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  if (
+    lessonTables.length !== experienceTables.length ||
+    lessonTables.length !== projectTables.length
+  ) {
+    throw new Error(
+      "O modelo trimestral oficial está incompleto: cada aula precisa das tabelas de experiência e projeto.",
+    );
+  }
+
+  const blocks = lessonTables.map((lessonTable, index) => {
+    const experienceTable = experienceTables[index];
+    const projectTable = projectTables[index];
+    const lessonText = lessonTable.text.match(/([123])\s*[º°o]?\s*trimestre/i);
+    const section = findSmallestEnclosingElement(documentXml, "w:sdt", lessonTable);
+    const projectSection = findSmallestEnclosingElement(documentXml, "w:sdt", projectTable);
+
+    if (
+      !lessonText ||
+      lessonTable.start >= experienceTable.start ||
+      experienceTable.start >= projectTable.start
+    ) {
+      return null;
+    }
+
+    return {
+      trimestre: Number(lessonText[1]),
+      lessonTable,
+      experienceTable,
+      projectTable,
+      start: section?.start ?? lessonTable.start,
+      end: projectSection?.end ?? projectTable.end,
+    };
+  });
+
+  if (blocks.some((block) => !block)) {
+    throw new Error("Não foi possível identificar os blocos de aula do modelo trimestral oficial.");
+  }
+
+  const validBlocks = blocks.filter(
+    (block): block is NonNullable<typeof block> => block !== null,
+  );
+  const trimesterBlocks = validBlocks.filter((block) => block.trimestre === trimestre);
+  const sectionTitles = findRanges(documentXml, "w:p").filter((paragraph) =>
+    normalizeSearch(textFromXml(paragraph.xml)).includes("plano de aula"),
+  );
+  const firstTitle = sectionTitles[0];
+  const firstBlock = trimesterBlocks[0];
+  const selectedTitle = sectionTitles
+    .filter((paragraph) => paragraph.start < firstBlock?.start)
+    .at(-1);
+  const lastBlock = validBlocks.at(-1);
+  const usedSdtIds = new Set(
+    Array.from(documentXml.matchAll(/<w:id\b[^>]*\bw:val="(-?\d+)"/g), (match) => match[1]),
+  );
+  const usedParagraphIds = new Set(
+    Array.from(documentXml.matchAll(/w14:paraId="([0-9a-f]+)"/gi), (match) =>
+      match[1].toLowerCase(),
+    ),
+  );
+  let nextSdtId = -2147483648;
+  let nextParagraphId = 1;
+  const assignUniqueIds = (xml: string): string =>
+    xml
+      .replace(/(<w:id\b[^>]*\bw:val=")-?\d+("\s*\/>)/g, (_, prefix, suffix) => {
+        while (usedSdtIds.has(String(nextSdtId))) nextSdtId += 1;
+        const id = String(nextSdtId);
+        usedSdtIds.add(id);
+        nextSdtId += 1;
+        return `${prefix}${id}${suffix}`;
+      })
+      .replace(/(w14:paraId=")[0-9a-f]+(")/gi, (_, prefix, suffix) => {
+        let id = nextParagraphId.toString(16).padStart(8, "0");
+        while (usedParagraphIds.has(id)) {
+          nextParagraphId += 1;
+          id = nextParagraphId.toString(16).padStart(8, "0");
+        }
+        usedParagraphIds.add(id);
+        nextParagraphId += 1;
+        return `${prefix}${id}${suffix}`;
+      });
+
+  if (
+    trimesterBlocks.length === 0 ||
+    !firstTitle ||
+    !selectedTitle ||
+    !lastBlock ||
+    trimesterBlocks.some((block, index) =>
+      index > 0 ? trimesterBlocks[index - 1].end > block.start : false,
+    )
+  ) {
+    throw new Error(
+      `Não foi possível localizar a seção do ${trimestre}º trimestre no modelo oficial.`,
+    );
+  }
+
   const filledBlocks = items
     .map((item, index) => {
-      const block = [
-        fillOneTrimestralTable(lessonTable, item, payload),
-        betweenLessonAndExperience,
-        fillTrimestralExperienceTable(experienceTable, item),
-        betweenExperienceAndProject,
-        fillTrimestralProjectTable(projectTable, item, payload),
-      ].join("");
+      const templateIndex = Math.min(index, trimesterBlocks.length - 1);
+      const templateBlock = trimesterBlocks[templateIndex];
+      const blockXml = documentXml.slice(templateBlock.start, templateBlock.end);
+      const replacements = [
+        {
+          range: templateBlock.lessonTable,
+          value: fillOneTrimestralTable(templateBlock.lessonTable, item, payload),
+        },
+        {
+          range: templateBlock.experienceTable,
+          value: fillTrimestralExperienceTable(
+            templateBlock.experienceTable,
+            item,
+            index,
+          ),
+        },
+        {
+          range: templateBlock.projectTable,
+          value: fillTrimestralProjectTable(templateBlock.projectTable, item, payload),
+        },
+      ];
+      const filledBlock = replaceInXml(
+        blockXml,
+        replacements.map(({ range }) => ({
+          start: range.start - templateBlock.start,
+          end: range.end - templateBlock.start,
+          xml: range.xml,
+        })),
+        replacements.map(({ value }) => value),
+      );
+      const uniqueFilledBlock =
+        index < trimesterBlocks.length
+          ? filledBlock
+          : assignUniqueIds(filledBlock);
 
-      return index < items.length - 1 ? `${block}${pageBreak}` : block;
+      if (index >= items.length - 1) {
+        return uniqueFilledBlock;
+      }
+
+      const separatorIndex = Math.min(index, trimesterBlocks.length - 2);
+      const separatorStart = trimesterBlocks[separatorIndex].end;
+      const separatorEnd = trimesterBlocks[separatorIndex + 1].start;
+      const separator = assignUniqueIds(
+        documentXml.slice(separatorStart, separatorEnd),
+      );
+      return `${uniqueFilledBlock}${separator}`;
     })
     .join("");
 
-  return documentXml.slice(0, lessonTable.start) + filledBlocks + documentXml.slice(projectTable.end);
+  return (
+    documentXml.slice(0, firstTitle.start) +
+    documentXml.slice(selectedTitle.start, firstBlock.start) +
+    filledBlocks +
+    documentXml.slice(lastBlock.end)
+  );
 }
 
 function fillTrimestralPlanningTable(documentXml: string, payload: OfficialPlanningPayload): string {
@@ -1510,25 +1701,49 @@ function fillTrimestralPlanningTable(documentXml: string, payload: OfficialPlann
       ? suppliedMatrix
       : getMatrix(payload);
   const trimester = getTrimestre(payload);
-  const selectedItems = resolveMatrixForDocument({
-    tipoPlanejamento: "trimestral",
-    trimestre: trimester,
-    matriz: matrix,
-  });
+  const matrixType = normalizeSearch(
+    (payload.matrizPlanejamento as { tipoPlanejamento?: string } | undefined)
+      ?.tipoPlanejamento || "",
+  );
+  const matrixTitle =
+    (payload.matrizPlanejamento as { titulo?: string } | undefined)?.titulo || "";
+  const matrixSummary =
+    (payload.matrizPlanejamento as { resumo?: string } | undefined)?.resumo || "";
+  const explicitTrimesters = new Set(
+    matrix
+      .map((item) => Number(item.trimestre))
+      .filter((value) => Number.isFinite(value) && value >= 1 && value <= 3),
+  );
+  const isAnnualMatrix =
+    matrixType.includes("anual") ||
+    (!matrixType && explicitTrimesters.size > 1);
+  const selectedItems = isAnnualMatrix
+    ? buildTrimestralPlanningFromAnnual(
+        {
+          titulo: matrixTitle,
+          resumo: matrixSummary,
+          conteudos: matrix,
+        },
+        trimester,
+      ).conteudos
+    : matrix;
 
   if (selectedItems.length === 0) {
     throw new Error(
-      `O planejamento anual não possui conteúdos para o ${trimester}º trimestre.`,
+      isAnnualMatrix
+        ? `O planejamento anual não possui conteúdos para o ${trimester}º trimestre.`
+        : `O planejamento trimestral não possui conteúdos para o ${trimester}º trimestre.`,
     );
   }
 
-  const baseItems = finalizeMatrixLessonAllocation(selectedItems, payload);
+  const baseItems = renumberTrimestralMatrixItems(selectedItems, trimester);
   const tables = parseTables(documentXml);
   const referenceFilled = fillReferenceTrimestralTemplate(
     documentXml,
     tables,
     baseItems,
     payload,
+    trimester,
   );
 
   if (referenceFilled) {

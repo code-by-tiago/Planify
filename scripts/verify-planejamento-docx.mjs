@@ -268,6 +268,7 @@ async function verifyReferenceTemplates(
   buildOfficialPlanningDocx,
   buildTrimestralPlansFromAnnual,
   exportEditorHtmlDocument,
+  buildPlanningTrialStoredDocument,
 ) {
   const matrix = [
     [1, "Conteúdo T1-A", "EF05HI01"],
@@ -378,28 +379,227 @@ async function verifyReferenceTemplates(
         ),
       );
     [
-      "semana 1 data:",
-      "organizacao da turma (metodologia)",
+      "experiencias de aprendizagem",
+      "metodologia",
       "materiais e recursos necessarios",
-      "momentos/etapas dessa experiencia",
+      "etapas dessa experiencia",
       "evidencias de aprendizagem",
       "instrumentos de avaliacao",
-    ]
-      .forEach((expected) =>
-        assert.ok(
-          trimestralText.includes(expected),
-          `${trimestre}º trimestre: campo de referência ausente (${expected})`,
-        ),
-      );
-    for (const week of [1, 2, 3, 4, 5]) {
-      assert.equal(
-        countOccurrences(trimestralText, `semana ${week} data:`),
-        expectedItems.length,
-        `${trimestre}º trimestre: a semana ${week} não foi mantida em cada aula`,
-      );
-    }
+      `semana 1 (${expectedItems[0].periodos} periodo${expectedItems[0].periodos === 1 ? "" : "s"})`,
+    ].forEach((expected) =>
+      assert.ok(
+        trimestralText.includes(expected),
+        `${trimestre}º trimestre: campo de referência ausente (${expected})`,
+      ),
+    );
+    assert.equal(
+      (trimestralText.match(new RegExp(`${trimestre}º trimestre - aula nº \\d+`, "g")) || [])
+        .length,
+      expectedItems.length,
+      `${trimestre}º trimestre: quantidade de aulas diferente dos conteúdos extraídos`,
+    );
     assertWithoutReferenceInstructions(`${trimestre}º trimestre`, trimestralText);
   }
+
+  const expandedAnnualMatrix = [1, 2, 3].flatMap((trimestre) =>
+    Array.from({ length: trimestre === 1 ? 10 : 8 }, (_, index) => {
+      const conteudo = `Conteúdo T${trimestre}-${String(index + 1).padStart(2, "0")}`;
+      return {
+        ...buildMatrix([conteudo], trimestre)[0],
+        trimestre,
+        objetivos: `Objetivo de aprendizagem ${trimestre}-${index + 1}.`,
+        metodologia: "Leitura orientada, investigação e socialização.",
+        etapas: "1. Leitura.\n2. Investigação.\n3. Socialização.",
+        evidencias: "Registro escrito e participação.",
+        avaliacao: "Rubrica de acompanhamento.",
+      };
+    }),
+  );
+  const expandedAnnual = {
+    tipoPlanejamento: "anual",
+    titulo: "Matriz anual com mais aulas que os espaços do modelo",
+    resumo: "Conteúdos distribuídos por trimestre em ordem.",
+    conteudos: expandedAnnualMatrix,
+  };
+
+  for (const trimestre of [1, 2, 3]) {
+    const expectedItems = expandedAnnualMatrix.filter(
+      (item) => item.trimestre === trimestre,
+    );
+    const expandedXml = readDocxDocumentXml(
+      buildOfficialPlanningDocx({
+        ...basePayload,
+        tipoPlanejamento: "trimestral",
+        trimestre,
+        observacoes: "Projeto coletivo de leitura, pesquisa e produção.",
+        matrizPlanejamento: expandedAnnual,
+      }),
+    );
+    const expandedText = normalizeDocxText(expandedXml);
+    const headings = Array.from(
+      expandedText.matchAll(new RegExp(`${trimestre}º trimestre - aula nº (\\d+)`, "g")),
+      (match) => Number(match[1]),
+    );
+
+    assert.deepEqual(
+      headings,
+      expectedItems.map((_, index) => index + 1),
+      `${trimestre}º trimestre: aulas não foram mantidas na ordem anual`,
+    );
+    assert.equal(
+      (expandedXml.match(/<w:tbl(?:\s|>)/g) || []).length,
+      1 + expectedItems.length * 3,
+      `${trimestre}º trimestre: o modelo deve manter três tabelas por aula e remover aulas vazias`,
+    );
+    for (const [label, matches] of [
+      ["controles de conteúdo", expandedXml.matchAll(/<w:id\b[^>]*\bw:val="(-?\d+)"/g)],
+      ["parágrafos", expandedXml.matchAll(/w14:paraId="([0-9a-f]+)"/gi)],
+    ]) {
+      const ids = Array.from(matches, (match) => match[1].toLowerCase());
+      assert.equal(
+        new Set(ids).size,
+        ids.length,
+        `${trimestre}º trimestre: IDs de ${label} duplicados ao ampliar o modelo`,
+      );
+    }
+    expectedItems.forEach((item, index) => {
+      assert.equal(
+        countOccurrences(expandedText, normalizeDocxText(item.conteudo)),
+        1,
+        `${trimestre}º trimestre: conteúdo repetido ou ausente (${item.conteudo})`,
+      );
+      if (index > 0) {
+        assert.ok(
+          expandedText.indexOf(normalizeDocxText(expectedItems[index - 1].conteudo)) <
+            expandedText.indexOf(normalizeDocxText(item.conteudo)),
+          `${trimestre}º trimestre: conteúdo fora da ordem anual`,
+        );
+      }
+    });
+    expandedAnnualMatrix
+      .filter((item) => item.trimestre !== trimestre)
+      .forEach((item) =>
+        assert.ok(
+          !expandedText.includes(normalizeDocxText(item.conteudo)),
+          `${trimestre}º trimestre contém conteúdo de outro período (${item.conteudo})`,
+        ),
+      );
+  }
+
+  const manualOrder = ["Manual Z", "Manual A", "Manual M"];
+  const manualMatrix = manualOrder.map((conteudo, index) => ({
+    ...buildMatrix([conteudo], 2)[0],
+    numeroAula: index + 10,
+    objetivos: `Objetivo manual ${index + 1}.`,
+    metodologia: "Leitura e discussão orientadas.",
+    etapas: "1. Leitura.\n2. Discussão.",
+    evidencias: "Registro no caderno.",
+    avaliacao: "Participação e produção escrita.",
+  }));
+  const manualText = normalizeDocxText(
+    readDocxDocumentXml(
+      buildOfficialPlanningDocx({
+        ...basePayload,
+        tipoPlanejamento: "trimestral",
+        trimestre: 2,
+        observacoes: "Projeto coletivo de leitura, pesquisa e produção.",
+        matrizPlanejamento: {
+          tipoPlanejamento: "trimestral",
+          conteudos: manualMatrix,
+        },
+      }),
+    ),
+  );
+  const manualPositions = manualOrder.map((conteudo) =>
+    manualText.indexOf(normalizeDocxText(conteudo)),
+  );
+  assert.ok(manualPositions.every((position) => position >= 0), "conteúdo manual ausente");
+  assert.deepEqual(
+    manualPositions,
+    [...manualPositions].sort((a, b) => a - b),
+    "trimestre avulso deve preservar a ordem digitada",
+  );
+  assert.deepEqual(
+    Array.from(
+      manualText.matchAll(/2º trimestre - aula nº (\d+)/g),
+      (match) => Number(match[1]),
+    ),
+    [1, 2, 3],
+    "trimestre avulso deve numerar as aulas na ordem digitada",
+  );
+
+  const officialTrialHtml = '<article data-planify-html-source="official-docx">Modelo</article>';
+  const trialDocument = buildPlanningTrialStoredDocument({
+    form: {
+      escola: "Escola Modelo Planify",
+      professor: "Prof. Modelo",
+      etapa: "Ensino Fundamental",
+      anoSerie: "5º ano",
+      areaConhecimento: "Ciências Humanas",
+      componenteCurricular: "História",
+      cargaHoraria: "12 períodos",
+      tipoPlanejamento: "anual",
+      pacoteTrimestralAnual: "1",
+    },
+    planning: {
+      tipoPlanejamento: "anual",
+      titulo: "Planejamento anual de teste",
+      resumo: "Matriz anual.",
+      conteudos: matrix,
+    },
+    trimestres: [1],
+    trimestralPlans: {
+      1: {
+        tipoPlanejamento: "trimestral",
+        titulo: "Planejamento trimestral de teste",
+        resumo: "Matriz trimestral.",
+        conteudos: matrix.filter((item) => item.trimestre === 1),
+      },
+    },
+    officialPreview: {
+      annual: officialTrialHtml,
+      trimestrais: { 1: officialTrialHtml },
+    },
+  });
+  assert.deepEqual(
+    trialDocument.tabs.map((tab) => tab.html),
+    [officialTrialHtml, officialTrialHtml],
+    "prévia do teste grátis deve armazenar o HTML dos modelos oficiais",
+  );
+  assert.throws(
+    () =>
+      buildPlanningTrialStoredDocument({
+        form: {
+          escola: "Escola Modelo Planify",
+          professor: "Prof. Modelo",
+          etapa: "Ensino Fundamental",
+          anoSerie: "5º ano",
+          areaConhecimento: "Ciências Humanas",
+          componenteCurricular: "História",
+          cargaHoraria: "12 períodos",
+          tipoPlanejamento: "anual",
+          pacoteTrimestralAnual: "1",
+        },
+        planning: {
+          tipoPlanejamento: "anual",
+          titulo: "Planejamento anual de teste",
+          resumo: "Matriz anual.",
+          conteudos: matrix,
+        },
+        trimestres: [1],
+        trimestralPlans: {
+          1: {
+            tipoPlanejamento: "trimestral",
+            titulo: "Planejamento trimestral de teste",
+            resumo: "Matriz trimestral.",
+            conteudos: matrix.filter((item) => item.trimestre === 1),
+          },
+        },
+        officialPreview: { annual: officialTrialHtml, trimestrais: {} },
+      }),
+    /prévia oficial do 1º trimestre não foi gerada/,
+    "teste grátis não deve recorrer à prévia simplificada se faltar um DOCX oficial",
+  );
 
   assert.throws(
     () =>
@@ -464,6 +664,9 @@ async function main() {
   const { exportEditorHtmlDocument } = loadTsModule(
     "src/server/export/editor-html-export-service.ts",
   );
+  const { buildPlanningTrialStoredDocument } = loadTsModule(
+    "src/lib/planejamentos/planning-trial-bundle.ts",
+  );
 
   mkdirSync(outputDir, { recursive: true });
 
@@ -483,6 +686,7 @@ async function main() {
     buildOfficialPlanningDocx,
     buildTrimestralPlansFromAnnual,
     exportEditorHtmlDocument,
+    buildPlanningTrialStoredDocument,
   );
 }
 

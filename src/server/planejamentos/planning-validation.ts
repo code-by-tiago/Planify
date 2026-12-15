@@ -10,7 +10,7 @@ import type { PlanningAiPayload } from "./planning-ai-service";
 import { parsePlanningCargaHorariaStrict } from "./planning-lesson-allocation";
 
 const MAX_TEXT_BLOCK_LENGTH = 4000;
-const MAX_CONTENT_LINES = 40;
+const MAX_CONTENT_LINES = 80;
 const MAX_SELECTED_SKILLS = 120;
 
 function normalizeText(value: unknown): string {

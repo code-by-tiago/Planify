@@ -289,6 +289,44 @@ const baseValidationPayload = {
   cargaHoraria: "80 periodos",
   habilidadesSelecionadas: [{ codigo: "EM13LP01", descricao: "Habilidade" }],
 };
+const contents80 = Array.from({ length: 80 }, (_, index) => `Conteudo ${index + 1}`);
+const contents81 = [...contents80, "Conteudo 81"];
+assert.equal(
+  validatePlanningPayload({
+    ...baseValidationPayload,
+    conteudos: contents80,
+  }),
+  null,
+  "geração deve aceitar até 80 conteúdos",
+);
+assert.equal(
+  validatePlanningPayload({
+    ...baseValidationPayload,
+    conteudos: contents81,
+  }),
+  "Informe no máximo 80 conteúdos.",
+  "geração deve rejeitar mais de 80 conteúdos",
+);
+assert.equal(
+  validateBnccSuggestionPayload({
+    etapa: baseValidationPayload.etapa,
+    anoSerie: baseValidationPayload.anoSerie,
+    componenteCurricular: baseValidationPayload.componenteCurricular,
+    conteudos: contents80,
+  }),
+  null,
+  "sugestão BNCC deve aceitar até 80 conteúdos",
+);
+assert.equal(
+  validateBnccSuggestionPayload({
+    etapa: baseValidationPayload.etapa,
+    anoSerie: baseValidationPayload.anoSerie,
+    componenteCurricular: baseValidationPayload.componenteCurricular,
+    conteudos: contents81,
+  }),
+  "Informe no máximo 80 conteúdos.",
+  "sugestão BNCC deve rejeitar mais de 80 conteúdos",
+);
 const longContentWithComma =
   `Análise contextualizada ${"das relações semânticas e discursivas ".repeat(8)}, ` +
   "com sistematização e aplicação em diferentes contextos.";

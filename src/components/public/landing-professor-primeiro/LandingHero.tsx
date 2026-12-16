@@ -29,8 +29,8 @@ export function LandingHero() {
           </h1>
 
           <p className="mt-5 max-w-xl text-base font-medium leading-7 text-slate-600 sm:text-lg sm:leading-8">
-            Planejamentos oficiais, provas e atividades geradas com IA e recursos
-            de inclusão, em um só lugar.
+            Planejamentos nos modelos oficiais, provas e atividades com IA e
+            recursos de inclusão. Crie, revise e exporte em um só lugar.
           </p>
         </div>
 
@@ -43,7 +43,7 @@ export function LandingHero() {
           <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 border-t border-[#0A192F]/10 pt-5 text-sm font-semibold text-slate-600">
             <span className="inline-flex items-center gap-2">
               <PlanifyIcon name="checkCircle" className="h-4 w-4 text-[#0A9BB0]" />
-              Ferramentas para a rotina docente
+              Quatro ferramentas essenciais
             </span>
             <span className="inline-flex items-center gap-2">
               <PlanifyIcon name="checkCircle" className="h-4 w-4 text-[#0A9BB0]" />

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { NextRequest } from "next/server";
 import {
   isActiveAdminProfile,
@@ -480,25 +480,17 @@ async function main() {
 
   const googleConfig = await import("../src/server/google/google-config");
   const googleAutoExport = readFileSync("src/lib/google/google-auto-export.ts", "utf8");
-  assert.match(
-    googleAutoExport,
-    /scopePreset:\s*params\.product\s*===\s*"forms"\s*\?\s*"forms"\s*:\s*"drive"/,
-  );
+  assert.match(googleAutoExport, /type GoogleAutoExportProduct = "docs"/);
   const base = googleConfig.getGoogleOAuthScopes("base");
   const drive = googleConfig.getGoogleOAuthScopes("drive");
   const forms = googleConfig.getGoogleOAuthScopes("forms");
-  const classroom = googleConfig.getGoogleOAuthScopes("classroom");
 
   assert.equal(base.includes(googleConfig.GOOGLE_DRIVE_FILE_SCOPE), false);
   assert.equal(drive.includes(googleConfig.GOOGLE_DRIVE_FILE_SCOPE), true);
   assert.equal(forms.includes(googleConfig.GOOGLE_FORMS_SCOPE), true);
-  assert.equal(
-    classroom.includes(googleConfig.GOOGLE_CLASSROOM_COURSEWORK_STUDENTS_SCOPE),
-    true,
-  );
-  assert.equal(
-    classroom.includes(googleConfig.GOOGLE_FORMS_SCOPE),
-    false,
+  assert.doesNotMatch(
+    readFileSync("src/server/google/google-config.ts", "utf8"),
+    /GOOGLE_CLASSROOM|classroom\./i,
   );
   const googleStatusRoute = readFileSync(
     "src/app/api/google/status/route.ts",
@@ -520,15 +512,55 @@ async function main() {
     "src/app/api/google/docs/from-material/route.ts",
     "utf8",
   );
+  const googleOAuthStartRoute = readFileSync(
+    "src/app/api/google/oauth/start/route.ts",
+    "utf8",
+  );
+  const googleLoginPage = readFileSync(
+    "src/app/login/LoginPageClient.tsx",
+    "utf8",
+  );
+  const googleExportBar = readFileSync(
+    "src/components/google/GoogleDocumentExportBar.tsx",
+    "utf8",
+  );
   assert.match(googleStatusRoute, /driveScopeGranted\s*=/);
+  assert.doesNotMatch(googleStatusRoute, /formsScopeGranted|classroomScopeGranted/);
   assert.match(googleDocsButton, /driveScopeGranted\s*===\s*true/);
   assert.match(googleDriveButton, /driveScopeGranted\s*===\s*true/);
+  assert.match(
+    googleOAuthStartRoute,
+    /function resolveOAuthScopePreset\(value: unknown\): "base" \| "drive" \| null/,
+  );
+  assert.match(googleLoginPage, /signInWithGoogle/);
+  assert.doesNotMatch(
+    googleExportBar,
+    /GoogleDriveExportButton|GoogleFormsExportButton|GoogleClassroom/,
+  );
   assert.equal(
     (googleDocsService.match(/getValidGoogleAccessTokenForScopes/g) || []).length,
     3,
   );
   assert.match(googleDocsMaterialRoute, /getValidGoogleAccessTokenForScopes/);
-  console.log("OK: Google Docs e Drive exigem o escopo Drive antes de exportar");
+
+  for (const routePath of [
+    "src/app/api/google/drive/export/route.ts",
+    "src/app/api/google/drive/import/route.ts",
+    "src/app/api/google/forms/export/route.ts",
+    "src/app/api/google/picker/token/route.ts",
+  ]) {
+    assert.match(readFileSync(routePath, "utf8"), /status:\s*410/);
+  }
+  for (const routePath of [
+    "src/app/api/google/classroom/auth/route.ts",
+    "src/app/api/google/classroom/callback/route.ts",
+    "src/app/api/google/classroom/courses/route.ts",
+    "src/app/api/google/classroom/export/route.ts",
+    "src/app/api/google/classroom/share/route.ts",
+  ]) {
+    assert.equal(existsSync(routePath), false, `${routePath} deve ser removida`);
+  }
+  console.log("OK: Google Docs mantém escopo mínimo; rotas de Classroom removidas");
 }
 
 main().catch((error: unknown) => {

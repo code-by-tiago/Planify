@@ -3,15 +3,12 @@ import { GOOGLE_DRIVE_EXPORT_PENDING_KEY } from "@/components/google/GoogleDrive
 import { GOOGLE_FORMS_EXPORT_PENDING_KEY } from "@/components/google/GoogleFormsExportButton";
 import {
   exportToGoogleDocs,
-  exportToGoogleDrive,
-  exportToGoogleForms,
   fetchGoogleStatus,
 } from "@/lib/google/google-api-client";
 import {
   clearGoogleExportPending,
   consumeGoogleOAuthReturnSignal,
   clearGoogleOAuthResumeActive,
-  GOOGLE_CLASSROOM_EXPORT_PENDING_KEY,
   GOOGLE_EXPORT_PENDING_KEYS,
   hasExportableHtml,
   markGoogleOAuthResumeHandled,
@@ -19,8 +16,7 @@ import {
   readGoogleExportPending,
   releaseGoogleOAuthReturnLock,
   waitForExportableHtml,
-  waitForFormsExportReady,
-  waitForGoogleConnected,
+  waitForGoogleDriveExportReady,
   type GoogleExportPending,
   type GoogleExportPendingKey,
 } from "@/lib/google/google-export-resume";
@@ -45,6 +41,15 @@ export function findActiveGoogleExportPending(): ActiveGoogleExportPending | nul
 
 function clearActivePending(active: ActiveGoogleExportPending): void {
   clearGoogleExportPending(active.key);
+}
+
+function clearLegacyClassroomPending(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem("planify:google-classroom-export-pending");
+  } catch {
+    return;
+  }
 }
 
 function openExportUrl(url: string, fallbackToSameTab: boolean): boolean {
@@ -87,37 +92,11 @@ async function executeProductExport(params: {
     return result.documentUrl;
   }
 
-  if (params.key === GOOGLE_DRIVE_EXPORT_PENDING_KEY) {
-    const result = await exportToGoogleDrive({
-      title,
-      html,
-      documentType: params.documentType,
-      planningPayload,
-    });
-    return result.driveOpenUrl || "https://drive.google.com/drive/my-drive";
-  }
-
-  if (params.key === GOOGLE_FORMS_EXPORT_PENDING_KEY) {
-    const result = await exportToGoogleForms({
-      title,
-      html,
-      description: "Formulário criado pelo Planify.",
-    });
-    return result.formUrl;
-  }
-
-  if (params.key === GOOGLE_CLASSROOM_EXPORT_PENDING_KEY) {
-    throw new Error(
-      "Conta Google conectada. Clique em Enviar ao Classroom para revisar turmas e publicar.",
-    );
-  }
-
   throw new Error("Exportação Google pendente não reconhecida.");
 }
 
 function productLabel(key: GoogleExportPendingKey): string {
   if (key === GOOGLE_FORMS_EXPORT_PENDING_KEY) return "Google Forms";
-  if (key === GOOGLE_CLASSROOM_EXPORT_PENDING_KEY) return "Google Classroom";
   if (key === GOOGLE_DRIVE_EXPORT_PENDING_KEY) return "Google Drive";
   if (key === GOOGLE_DOCS_EXPORT_PENDING_KEY) return "Google Docs";
   return "Google";
@@ -134,6 +113,7 @@ export type ResumePendingGoogleExportParams = {
 export async function resumePendingGoogleExport(
   params: ResumePendingGoogleExportParams,
 ): Promise<boolean> {
+  clearLegacyClassroomPending();
   const signal = consumeGoogleOAuthReturnSignal();
   if (!signal) return false;
 
@@ -157,36 +137,29 @@ export async function resumePendingGoogleExport(
       return true;
     }
 
-    const label = productLabel(active.key);
-
-    if (active.key === GOOGLE_CLASSROOM_EXPORT_PENDING_KEY) {
+    if (
+      active.key === GOOGLE_DRIVE_EXPORT_PENDING_KEY ||
+      active.key === GOOGLE_FORMS_EXPORT_PENDING_KEY
+    ) {
       clearActivePending(active);
       markGoogleOAuthResumeHandled();
-      params.onStatus?.(
-        "Conta Google conectada. Clique em Enviar ao Classroom para revisar e publicar.",
-      );
       notifyGoogleStatusChanged();
+      params.onStatus?.(
+        "Essa integração foi desativada. Exporte o documento como Google Docs, DOCX ou PDF.",
+      );
       return true;
     }
 
+    const label = productLabel(active.key);
+
     params.onStatus?.(`Retomando exportação para ${label}…`);
 
-    if (active.key === GOOGLE_FORMS_EXPORT_PENDING_KEY) {
-      const formsStatus = await waitForFormsExportReady(fetchGoogleStatus);
+    const status = await waitForGoogleDriveExportReady(fetchGoogleStatus);
 
-      if (!formsStatus?.connected || formsStatus.formsScopeGranted !== true) {
-        params.onStatus?.(
-          "Aguardando permissão do Google Forms… Se não abrir, clique em Autorizar Google Forms.",
-        );
-        releaseGoogleOAuthReturnLock();
-        return false;
-      }
-    } else {
-      const status = await waitForGoogleConnected(fetchGoogleStatus);
-
-      if (!status?.connected) {
-        throw new Error("Conta Google ainda não conectada. Tente exportar novamente.");
-      }
+    if (!status) {
+      throw new Error(
+        "A autorização do Google Drive para criar o Docs ainda não foi concluída. Tente novamente.",
+      );
     }
 
     notifyGoogleStatusChanged();

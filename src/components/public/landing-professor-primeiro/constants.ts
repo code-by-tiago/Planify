@@ -21,12 +21,7 @@ export const HERO_SHOWCASE_CARDS = [
   {
     id: "provas",
     src: "/marketing/hero-cards/provas-google-forms.png",
-    alt: "Provas prontas no Google Forms integradas ao Classroom",
-  },
-  {
-    id: "atividades",
-    src: "/marketing/hero-cards/atividades-ludicas.png",
-    alt: "Atividades lúdicas em segundos, com cruzadinhas e jogos pedagógicos",
+    alt: "Provas geradas com IA, editáveis e prontas para imprimir",
   },
   {
     id: "pei",
@@ -36,10 +31,9 @@ export const HERO_SHOWCASE_CARDS = [
 ] as const;
 
 export const TRUST_ITEMS = [
-  { label: "Google Drive", googleProduct: "drive" as const },
-  { label: "Google Forms", googleProduct: "forms" as const },
   { label: "Google Docs", googleProduct: "docs" as const },
-  { label: "Google Classroom", googleProduct: "classroom" as const },
+  { label: "Baixar DOCX", icon: "download" as const },
+  { label: "Baixar PDF", icon: "download" as const },
 ];
 
 export const CREATE_OPTIONS = [
@@ -84,10 +78,10 @@ export const RESOURCES = [
     icon: "library" as const,
   },
   {
-    title: "Exportação Google",
-    category: "Compartilhamento",
+    title: "Exportação de documentos",
+    category: "Exportação",
     description:
-      "Exporte para Google Docs e Drive, ou compartilhe pelo Classroom depois de revisar.",
+      "Crie uma cópia no Google Docs ou baixe seus materiais em DOCX e PDF.",
     icon: "download" as const,
   },
 ];

@@ -1,10 +1,8 @@
 import { GOOGLE_DOCS_EXPORT_PENDING_KEY } from "@/components/google/GoogleDocsExportButton";
-import { GOOGLE_FORMS_EXPORT_PENDING_KEY } from "@/components/google/GoogleFormsExportButton";
 import type { PlanifyToolId } from "@/lib/pro/planifyTools";
 import { materialExportAllows } from "@/lib/export/material-export-policy";
 import {
   exportToGoogleDocs,
-  exportToGoogleForms,
   fetchGoogleStatus,
   startGoogleOAuth,
 } from "@/lib/google/google-api-client";
@@ -12,7 +10,7 @@ import { saveGoogleExportPending } from "@/lib/google/google-export-resume";
 
 export const AUTO_GOOGLE_EXPORT_INTENT_KEY = "planify:auto-google-export";
 
-export type GoogleAutoExportProduct = "docs" | "forms";
+export type GoogleAutoExportProduct = "docs";
 
 export type AutoGoogleExportIntent = {
   product: GoogleAutoExportProduct;
@@ -26,9 +24,6 @@ const INTENT_TTL_MS = 30 * 60 * 1000;
 export function resolveGoogleProductForTool(
   toolId: PlanifyToolId,
 ): GoogleAutoExportProduct | null {
-  if (toolId === "prova" || toolId === "lista") {
-    return "forms";
-  }
   if (
     materialExportAllows("google-docs", `material:${toolId}`) &&
     !materialExportAllows("google-forms", `material:${toolId}`)
@@ -56,15 +51,22 @@ export function readAutoGoogleExportIntent(): AutoGoogleExportIntent | null {
     const raw = window.sessionStorage.getItem(AUTO_GOOGLE_EXPORT_INTENT_KEY);
     if (!raw) return null;
 
-    const parsed = JSON.parse(raw) as AutoGoogleExportIntent;
-    if (!parsed?.product || !parsed.title || !parsed.returnTo) return null;
+    const parsed = JSON.parse(raw) as Partial<AutoGoogleExportIntent>;
+    if (
+      parsed?.product !== "docs" ||
+      !parsed.title ||
+      !parsed.returnTo
+    ) {
+      window.sessionStorage.removeItem(AUTO_GOOGLE_EXPORT_INTENT_KEY);
+      return null;
+    }
 
     if (Date.now() - (parsed.ts || 0) > INTENT_TTL_MS) {
       window.sessionStorage.removeItem(AUTO_GOOGLE_EXPORT_INTENT_KEY);
       return null;
     }
 
-    return parsed;
+    return parsed as AutoGoogleExportIntent;
   } catch {
     return null;
   }
@@ -83,12 +85,7 @@ function saveProductExportPending(params: {
 }): void {
   if (typeof window === "undefined") return;
 
-  const key =
-    params.product === "forms"
-      ? GOOGLE_FORMS_EXPORT_PENDING_KEY
-      : GOOGLE_DOCS_EXPORT_PENDING_KEY;
-
-  saveGoogleExportPending(key, {
+  saveGoogleExportPending(GOOGLE_DOCS_EXPORT_PENDING_KEY, {
     title: params.title,
     returnTo: params.returnTo,
     html: params.html,
@@ -127,13 +124,13 @@ export async function executeAutoGoogleExport(params: {
 
   const needsOAuth =
     !status.connected ||
-    (params.product === "forms" && status.formsScopeGranted !== true);
+    status.driveScopeGranted !== true;
 
   if (needsOAuth) {
     saveProductExportPending({ ...params, html });
     await startGoogleOAuth(params.returnTo, {
       selectAccount: true,
-      scopePreset: params.product === "forms" ? "forms" : "drive",
+      scopePreset: "drive",
     });
     return "oauth_started";
   }
@@ -141,20 +138,11 @@ export async function executeAutoGoogleExport(params: {
   try {
     let openUrl = "";
 
-    if (params.product === "forms") {
-      const result = await exportToGoogleForms({
-        title: params.title,
-        html,
-        description: "Formulário criado pelo Planify.",
-      });
-      openUrl = result.formUrl;
-    } else {
-      const result = await exportToGoogleDocs({
-        title: params.title,
-        html,
-      });
-      openUrl = result.documentUrl;
-    }
+    const result = await exportToGoogleDocs({
+      title: params.title,
+      html,
+    });
+    openUrl = result.documentUrl;
 
     window.open(openUrl, "_blank", "noopener,noreferrer");
     return "exported";

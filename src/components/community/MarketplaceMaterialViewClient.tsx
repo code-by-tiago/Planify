@@ -338,8 +338,6 @@ export function MarketplaceMaterialViewClient({
         documentType={documentType}
         returnTo={`/marketplace/material/${material.id}`}
         compact
-        classroomMode="popover"
-        showClassroomExport={false}
         disabled={googleExportDisabled}
         disabledTitle={googleDisabledTitle}
         onDownloadPdf={

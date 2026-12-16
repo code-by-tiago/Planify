@@ -1,9 +1,9 @@
 /**
- * Verifica camadas de exportação: PDF, DOCX, Classroom, Forms, HTML preparado.
+ * Verifica camadas de exportação: PDF, DOCX, Forms, HTML preparado.
  * Sem chamadas Google ao vivo. Run: npm run verify:export-pipeline
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -107,21 +107,21 @@ const provaHtml = `
   </article>
 </article>`;
 
-// --- Classroom: jogos visuais → PDF ---
+// --- Formato de exportação para materiais visuais ---
 assert.equal(
   classroom.resolveClassroomExportForHtml(gameHtml, "material:jogo"),
   "pdf",
-  "Classroom deve enviar jogo como PDF",
+  "Material visual deve usar PDF",
 );
 assert.equal(
   classroom.resolveClassroomExportForHtml(gameHtml, null),
   "pdf",
-  "Classroom detecta jogo visual pelo HTML mesmo sem documentType",
+  "Material visual deve ser detectado pelo HTML mesmo sem documentType",
 );
 assert.equal(
   classroom.resolveClassroomExportForHtml(gameHtml, "material:cruzadinha"),
   "pdf",
-  "Classroom deve enviar cruzadinha como PDF",
+  "Cruzadinha deve usar PDF",
 );
 assert.equal(
   classroom.resolveClassroomExportForHtml(provaHtml, "material:prova"),
@@ -192,9 +192,18 @@ assert.match(legacyPrepared, /planify-game-table--crossword/);
 assert.match(legacyPrepared, /planify-game-cell--letter/);
 assert.match(legacyPrepared, /box-shadow:inset 0 0 0 1\.25px #4b5563/);
 
-// --- Rotas API existem ---
+// --- Rotas API existentes e Classroom removido ---
 for (const route of [
+  "src/app/api/google/classroom/auth/route.ts",
+  "src/app/api/google/classroom/callback/route.ts",
+  "src/app/api/google/classroom/courses/route.ts",
   "src/app/api/google/classroom/export/route.ts",
+  "src/app/api/google/classroom/share/route.ts",
+]) {
+  assert.equal(existsSync(join(root, route)), false, `${route} deve estar removida`);
+}
+
+for (const route of [
   "src/app/api/google/docs/export/route.ts",
   "src/app/api/google/drive/export/route.ts",
   "src/app/api/google/forms/export/route.ts",

@@ -436,11 +436,6 @@ body {
   padding: 2rem;
 }
 
-.planify-classroom {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
 
 .planify-board {
   position: absolute;

@@ -15,7 +15,6 @@ type HistoryDocumentExportBarProps = {
   returnTo?: string;
   onStatus?: (message: string) => void;
   onError?: (error: unknown) => void;
-  classroomMode?: "panel" | "popover";
 };
 
 export function HistoryDocumentExportBar({
@@ -23,7 +22,6 @@ export function HistoryDocumentExportBar({
   returnTo = "/dashboard?secao=historico",
   onStatus,
   onError,
-  classroomMode = "popover",
 }: HistoryDocumentExportBarProps) {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
@@ -59,8 +57,6 @@ export function HistoryDocumentExportBar({
       onStatus={onStatus}
       onExportError={onError}
       compact
-      classroomMode={classroomMode}
-      showClassroomExport={false}
       onDownloadPdf={() => void handleDownloadPdf()}
       downloadingPdf={downloadingPdf}
     />

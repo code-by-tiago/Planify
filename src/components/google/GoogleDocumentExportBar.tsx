@@ -1,18 +1,12 @@
 "use client";
 
-import { GoogleClassroomPopoverButton } from "@/components/google/GoogleClassroomPopoverButton";
-import { GoogleClassroomPanel } from "@/components/google/GoogleClassroomPanel";
 import { GoogleDocsExportButton } from "@/components/google/GoogleDocsExportButton";
-import { GoogleDriveExportButton } from "@/components/google/GoogleDriveExportButton";
-import { GoogleFormsExportButton } from "@/components/google/GoogleFormsExportButton";
 import { DocumentDownloadIconBar } from "@/components/documents/DocumentDownloadIconBar";
-import { resolveFormsExportCompatible } from "@/lib/google/document-type-detection";
 import {
   materialExportAllows,
   resolveMaterialExportPolicy,
 } from "@/lib/export/material-export-policy";
 import { useGoogleOAuthResume } from "@/hooks/useGoogleOAuthResume";
-import type { ClassroomExportMetadata } from "@/hooks/useGoogleClassroomExport";
 import { useEffect, useMemo, useState } from "react";
 
 export type GoogleDocumentExportBarProps = {
@@ -24,8 +18,6 @@ export type GoogleDocumentExportBarProps = {
   documentType?: string | null;
   returnTo?: string;
   compact?: boolean;
-  classroomMode?: "panel" | "popover";
-  showClassroomExport?: boolean;
   disabled?: boolean;
   disabledTitle?: string;
   className?: string;
@@ -33,7 +25,6 @@ export type GoogleDocumentExportBarProps = {
   downloadingPdf?: boolean;
   onDownloadDocx?: () => void;
   downloadingDocx?: boolean;
-  classroomMetadata?: ClassroomExportMetadata | null;
 };
 
 export function GoogleDocumentExportBar({
@@ -45,8 +36,6 @@ export function GoogleDocumentExportBar({
   documentType,
   returnTo: returnToProp,
   compact = true,
-  classroomMode = "panel",
-  showClassroomExport = true,
   disabled = false,
   disabledTitle,
   className = "",
@@ -54,7 +43,6 @@ export function GoogleDocumentExportBar({
   downloadingPdf = false,
   onDownloadDocx,
   downloadingDocx = false,
-  classroomMetadata,
 }: GoogleDocumentExportBarProps) {
   useGoogleOAuthResume({
     getHtml,
@@ -64,9 +52,6 @@ export function GoogleDocumentExportBar({
     onExportError,
   });
 
-  const [showFormsExport, setShowFormsExport] = useState(() =>
-    resolveFormsExportCompatible(getHtml, documentType),
-  );
   const [exportPolicy, setExportPolicy] = useState(() =>
     resolveMaterialExportPolicy(documentType, getHtml()),
   );
@@ -81,10 +66,8 @@ export function GoogleDocumentExportBar({
   useEffect(() => {
     const sync = () => {
       try {
-        setShowFormsExport(resolveFormsExportCompatible(getHtml, documentType));
         setExportPolicy(resolveMaterialExportPolicy(documentType, getHtml()));
       } catch {
-        setShowFormsExport(false);
         setExportPolicy(resolveMaterialExportPolicy(documentType));
       }
     };
@@ -97,15 +80,7 @@ export function GoogleDocumentExportBar({
   const gap = compact ? "gap-1" : "gap-1.5 sm:gap-2";
   const wrapTitle = disabled ? disabledTitle : exportPolicy.hint;
 
-  const showDocsExport =
-    !disabled && materialExportAllows("google-docs", documentType, getHtml());
-  const showDriveExport =
-    !disabled && materialExportAllows("google-drive", documentType, getHtml());
-  const canShowClassroomExport =
-    !disabled &&
-    showClassroomExport &&
-    materialExportAllows("google-classroom", documentType, getHtml());
-  const driveIsPdf = exportPolicy.driveFormat === "pdf";
+  const showDocsExport = !disabled && materialExportAllows("google-docs", documentType, getHtml());
   const showPdfDownload = Boolean(onDownloadPdf);
   const showDocxDownload =
     Boolean(onDownloadDocx) && exportPolicy.driveFormat === "docx";
@@ -137,55 +112,6 @@ export function GoogleDocumentExportBar({
           onExportError={onExportError}
           iconOnly
         />
-      ) : null}
-      {showDriveExport ? (
-        <GoogleDriveExportButton
-          title={title}
-          getHtml={getHtml}
-          getPlanningPayload={getPlanningPayload}
-          returnTo={returnTo}
-          documentType={documentType}
-          onStatus={onStatus}
-          onExportError={onExportError}
-          iconOnly
-          exportTitle={
-            driveIsPdf
-              ? "Salva PDF no Google Drive (preserva layout visual)"
-              : "Salva uma cópia no Google Drive"
-          }
-        />
-      ) : null}
-      {!disabled && showFormsExport ? (
-        <GoogleFormsExportButton
-          title={title}
-          getHtml={getHtml}
-          returnTo={returnTo}
-          onStatus={onStatus}
-          onExportError={onExportError}
-          iconOnly
-        />
-      ) : null}
-      {canShowClassroomExport ? (
-        classroomMode === "popover" ? (
-          <GoogleClassroomPopoverButton
-            title={title}
-            getHtml={getHtml}
-            onStatus={onStatus}
-            returnTo={returnTo}
-            documentType={documentType}
-            classroomMetadata={classroomMetadata}
-          />
-        ) : (
-          <GoogleClassroomPanel
-            compact
-            title={title}
-            getHtml={getHtml}
-            onStatus={onStatus}
-            returnTo={returnTo}
-            documentType={documentType}
-            classroomMetadata={classroomMetadata}
-          />
-        )
       ) : null}
       {hasAnyDownload ? (
         <DocumentDownloadIconBar

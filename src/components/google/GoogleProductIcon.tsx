@@ -3,10 +3,10 @@ type GoogleProductIconProps = {
   className?: string;
 };
 
-export type GoogleProduct = "drive" | "docs" | "slides" | "forms" | "classroom";
+export type GoogleProduct = "drive" | "docs" | "slides" | "forms";
 
 /** Official Google Workspace product colors and shapes for export UI. */
-const PRODUCT_VIEWBOX: Record<Exclude<GoogleProduct, "drive" | "classroom">, string> = {
+const PRODUCT_VIEWBOX: Record<Exclude<GoogleProduct, "drive">, string> = {
   docs: "0 0 24 24",
   slides: "0 0 24 24",
   forms: "0 0 64 88",
@@ -14,7 +14,6 @@ const PRODUCT_VIEWBOX: Record<Exclude<GoogleProduct, "drive" | "classroom">, str
 
 const OFFICIAL_ICON_SRC: Partial<Record<GoogleProduct, string>> = {
   drive: "/icons/google-drive.svg",
-  classroom: "/icons/google-classroom.svg",
 };
 
 export function GoogleProductIcon({
@@ -37,7 +36,7 @@ export function GoogleProductIcon({
 
   return (
     <svg
-      viewBox={PRODUCT_VIEWBOX[product as Exclude<GoogleProduct, "drive" | "classroom">]}
+      viewBox={PRODUCT_VIEWBOX[product as Exclude<GoogleProduct, "drive">]}
       className={className}
       aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"

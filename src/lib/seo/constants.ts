@@ -1,7 +1,6 @@
 export const SEO = {
   brand: "Planify IA Educacional",
   visualName: "Planify",
-  domain: "https://iaplanify.com.br",
   locale: "pt_BR",
   descriptionShort: "Plataforma educacional com IA para professores",
   descriptionFull:

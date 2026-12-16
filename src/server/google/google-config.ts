@@ -3,23 +3,6 @@ export const GOOGLE_DRIVE_FILE_SCOPE =
 export const GOOGLE_USERINFO_EMAIL_SCOPE =
   "https://www.googleapis.com/auth/userinfo.email";
 export const GOOGLE_FORMS_SCOPE = "https://www.googleapis.com/auth/forms.body";
-export const GOOGLE_CLASSROOM_COURSES_READONLY_SCOPE =
-  "https://www.googleapis.com/auth/classroom.courses.readonly";
-export const GOOGLE_CLASSROOM_COURSEWORK_MATERIALS_SCOPE =
-  "https://www.googleapis.com/auth/classroom.courseworkmaterials";
-export const GOOGLE_CLASSROOM_COURSEWORK_STUDENTS_SCOPE =
-  "https://www.googleapis.com/auth/classroom.coursework.students";
-
-export const GOOGLE_CLASSROOM_COURSES_SCOPES = [
-  GOOGLE_CLASSROOM_COURSES_READONLY_SCOPE,
-] as const;
-
-export const GOOGLE_CLASSROOM_REQUIRED_SCOPES = [
-  GOOGLE_DRIVE_FILE_SCOPE,
-  GOOGLE_CLASSROOM_COURSES_READONLY_SCOPE,
-  GOOGLE_CLASSROOM_COURSEWORK_MATERIALS_SCOPE,
-  GOOGLE_CLASSROOM_COURSEWORK_STUDENTS_SCOPE,
-] as const;
 
 export const GOOGLE_OAUTH_SCOPES = [
   "openid",
@@ -38,26 +21,16 @@ export const GOOGLE_FORMS_OAUTH_SCOPES = [
   GOOGLE_FORMS_SCOPE,
 ] as const;
 
-export const GOOGLE_CLASSROOM_OAUTH_SCOPES = [
-  ...GOOGLE_OAUTH_SCOPES,
-  GOOGLE_DRIVE_FILE_SCOPE,
-  GOOGLE_CLASSROOM_COURSES_READONLY_SCOPE,
-  GOOGLE_CLASSROOM_COURSEWORK_MATERIALS_SCOPE,
-  GOOGLE_CLASSROOM_COURSEWORK_STUDENTS_SCOPE,
-] as const;
-
 export type GoogleOAuthScopePreset =
   | "base"
   | "drive"
-  | "forms"
-  | "classroom";
+  | "forms";
 
 export function getGoogleOAuthScopes(
   preset: GoogleOAuthScopePreset = "base",
 ): readonly string[] {
   if (preset === "drive") return GOOGLE_DRIVE_OAUTH_SCOPES;
   if (preset === "forms") return GOOGLE_FORMS_OAUTH_SCOPES;
-  if (preset === "classroom") return GOOGLE_CLASSROOM_OAUTH_SCOPES;
   return GOOGLE_OAUTH_SCOPES;
 }
 
@@ -73,15 +46,6 @@ export function resolveMissingGoogleScopes(
   requiredScopes: readonly string[],
 ): string[] {
   return requiredScopes.filter((scope) => !hasGoogleScope(scopes, scope));
-}
-
-export function hasRequiredGoogleClassroomScopes(
-  scopes: readonly string[],
-): boolean {
-  return resolveMissingGoogleScopes(
-    scopes,
-    GOOGLE_CLASSROOM_REQUIRED_SCOPES,
-  ).length === 0;
 }
 
 export function hasGoogleFormsScope(scopes: readonly string[]): boolean {

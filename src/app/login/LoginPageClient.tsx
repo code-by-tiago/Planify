@@ -21,6 +21,7 @@ import {
 import {
   ensurePremiumSessionCookies,
   requestPasswordReset,
+  signInWithGoogle,
   setPasswordForVerifiedSignup,
   signInAndSyncPremiumAccess,
 } from "@/lib/auth/session-client";
@@ -118,6 +119,7 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
   );
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoginLoading, setGoogleLoginLoading] = useState(false);
   const [message, setMessage] = useState(() => {
     if (cadastroConfirmar) {
       return "Confirme o e-mail que enviamos. Se você já pagou, o plano será liberado automaticamente ao entrar.";
@@ -258,6 +260,22 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    setMessage("");
+    setGoogleLoginLoading(true);
+
+    try {
+      await signInWithGoogle(safeRedirect || "/dashboard");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível iniciar o acesso com Google.",
+      );
+      setGoogleLoginLoading(false);
     }
   }
 
@@ -548,6 +566,22 @@ export function LoginPageClient({ initialSearchParams }: LoginPageClientProps) {
                 className={`${ppBtnPrimary} w-full disabled:cursor-not-allowed disabled:opacity-60`}
               >
                 {loading ? "Aguarde..." : copy.submitLabel}
+              </button>
+              <div className="flex items-center gap-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                <span className="h-px flex-1 bg-slate-200" />
+                ou
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleGoogleSignIn()}
+                disabled={loading || googleLoginLoading}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <span aria-hidden className="text-base font-black text-blue-600">
+                  G
+                </span>
+                {googleLoginLoading ? "Conectando com Google..." : "Entrar com Google"}
               </button>
             </form>
             )}

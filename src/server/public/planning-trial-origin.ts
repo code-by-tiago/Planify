@@ -1,8 +1,6 @@
 import type { NextRequest } from "next/server";
 
 const ALLOWED_ORIGIN_SUFFIXES = [
-  "iaplanify.com.br",
-  "planify.pro",
   "localhost",
   "127.0.0.1",
   ".vercel.app",

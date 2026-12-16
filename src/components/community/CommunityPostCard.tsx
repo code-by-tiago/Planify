@@ -11,6 +11,7 @@ import { PlanifyMaterialHubCard } from "@/components/materials/PlanifyMaterialHu
 import { PlanifyIcon } from "@/components/pro/PlanifyIcons";
 import type { CommunityFeedItem } from "@/lib/community/types";
 import { formatMaterialBytes } from "@/lib/materials/format-material-bytes";
+import { getSiteUrl } from "@/lib/seo/site-url";
 import type { MarketplaceDownloadFormat } from "@/lib/marketplace/marketplace-download-client";
 import {
   canOpenMarketplaceMaterialInEditor,
@@ -38,7 +39,7 @@ function materialShareUrl(materialId: string): string {
   if (typeof window !== "undefined") {
     return `${window.location.origin}/marketplace/material/${materialId}`;
   }
-  return `https://iaplanify.com.br/marketplace/material/${materialId}`;
+  return `${getSiteUrl()}/marketplace/material/${materialId}`;
 }
 
 type CommunityPostCardProps = {

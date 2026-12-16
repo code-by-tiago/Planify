@@ -4,7 +4,7 @@ import {
   extractEmailDomain,
   isValidGoogleEmail,
   normalizeGoogleEmail,
-} from "@/lib/google/classroom-google-account";
+} from "@/lib/google/google-email";
 import { buildGoogleAuthUrl, getGoogleConfigStatus } from "../../../../../server/google/google-oauth";
 import { resolvePlanifyUserFromRequest } from "../../../../../server/google/google-auth";
 
@@ -41,6 +41,12 @@ function resolveOAuthHintParams(body: {
   };
 }
 
+function resolveOAuthScopePreset(value: unknown): "base" | "drive" | null {
+  if (value === undefined || value === null || value === "base") return "base";
+  if (value === "drive") return "drive";
+  return null;
+}
+
 function buildOAuthUrlForUser(
   userId: string,
   returnTo: string,
@@ -48,7 +54,7 @@ function buildOAuthUrlForUser(
     selectAccount?: boolean;
     loginHint?: string;
     hostedDomain?: string;
-    scopePreset?: "base" | "drive" | "forms" | "classroom";
+    scopePreset?: "base" | "drive";
   },
 ): string {
   const selectAccount = options.selectAccount !== false;
@@ -93,13 +99,21 @@ export async function POST(request: NextRequest) {
     selectAccount?: boolean;
     loginHint?: string;
     hostedDomain?: string;
-    scopePreset?: "base" | "drive" | "forms" | "classroom";
+    scopePreset?: string;
   };
-  const scopePreset =
-    body.scopePreset ||
-    (request.nextUrl.pathname.includes("/google/classroom/")
-      ? "classroom"
-      : "base");
+  const scopePreset = resolveOAuthScopePreset(body.scopePreset);
+  if (!scopePreset) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: {
+          message:
+            "Este fluxo OAuth suporta somente a exportação para Google Docs.",
+        },
+      },
+      { status: 410 },
+    );
+  }
   const returnTo = sanitizeReturnTo(body.returnTo);
   const user = await resolvePlanifyUserFromRequest(request);
 
@@ -137,32 +151,34 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const returnTo = sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo"));
+  const scopePreset = resolveOAuthScopePreset(
+    request.nextUrl.searchParams.get("scopePreset"),
+  );
+  if (!scopePreset) {
+    const disabledUrl = new URL("/dashboard?secao=editor", request.url);
+    disabledUrl.searchParams.set(
+      "google_error",
+      "Este fluxo OAuth suporta somente a exportação para Google Docs.",
+    );
+    return NextResponse.redirect(disabledUrl);
+  }
+
   const user = await resolvePlanifyUserFromRequest(request);
 
   if (!user) {
-    const returnTo = sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo"));
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", returnTo);
     return NextResponse.redirect(loginUrl);
   }
 
-  const returnTo = sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo"));
   const loginHint = request.nextUrl.searchParams.get("loginHint") || undefined;
   const hostedDomain = request.nextUrl.searchParams.get("hostedDomain") || undefined;
   const url = buildOAuthUrlForUser(user.id, returnTo, {
     selectAccount: request.nextUrl.searchParams.get("selectAccount") !== "false",
     loginHint,
     hostedDomain,
-    scopePreset:
-      request.nextUrl.searchParams.get("scopePreset") === "forms"
-        ? "forms"
-        : request.nextUrl.searchParams.get("scopePreset") === "drive"
-          ? "drive"
-          : request.nextUrl.searchParams.get("scopePreset") === "classroom"
-            ? "classroom"
-            : request.nextUrl.pathname.includes("/google/classroom/")
-              ? "classroom"
-              : "base",
+    scopePreset,
   });
 
   return NextResponse.redirect(url);

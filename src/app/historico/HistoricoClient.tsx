@@ -869,7 +869,6 @@ export function HistoricoClient() {
                         item={item}
                         onStatus={handleExportStatus}
                         onError={handleExportError}
-                        classroomMode="popover"
                       />
                       <div className="flex flex-wrap gap-1.5">
                         <ShareMaterialLinkButton

@@ -16,12 +16,6 @@ const showcaseItems = [
     alt: "Prévia de uma prova com questões e gabarito",
   },
   {
-    title: "Atividades para a turma",
-    href: "/gerador-de-atividades-com-ia",
-    image: "/marketing/create-showcase/atividade-cruzadinha.png",
-    alt: "Prévia de uma atividade pedagógica",
-  },
-  {
     title: "Inclusão e adaptação curricular",
     href: "/dashboard?tipo=inclusao",
     image: "/marketing/create-showcase/pei-plano-individualizado.png",

@@ -185,7 +185,6 @@ export function PlanningOfficialExportBar({
             : undefined
       }
       compact
-      classroomMode="popover"
     />
   );
 }

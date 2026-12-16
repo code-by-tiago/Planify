@@ -2,7 +2,6 @@ import { getCurrentAccessToken } from "@/lib/auth/session-client";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/browser-client";
 
 const GOOGLE_STATUS_DEDUPE_MS = 5000;
-const CLASSROOM_COURSES_DEDUPE_MS = 30000;
 
 type CachedPromise<T> = {
   expiresAt: number;
@@ -64,8 +63,6 @@ export type GoogleIntegrationStatus = {
   planifyEmail: string | null;
   driveScopeGranted?: boolean;
   formsScopeGranted?: boolean;
-  classroomScopeGranted?: boolean;
-  missingClassroomScopes?: string[];
   missingEnv?: string[];
 };
 
@@ -97,10 +94,6 @@ export async function fetchGoogleStatus(): Promise<GoogleIntegrationStatus> {
       planifyEmail: data?.planifyEmail || null,
       driveScopeGranted: Boolean(data?.driveScopeGranted),
       formsScopeGranted: Boolean(data?.formsScopeGranted),
-      classroomScopeGranted: Boolean(data?.classroomScopeGranted),
-      missingClassroomScopes: Array.isArray(data?.missingClassroomScopes)
-        ? data.missingClassroomScopes
-        : undefined,
       missingEnv: data?.missingEnv,
     };
   });
@@ -121,7 +114,7 @@ export async function startGoogleOAuth(
     selectAccount?: boolean;
     loginHint?: string;
     hostedDomain?: string;
-    scopePreset?: "base" | "drive" | "forms" | "classroom";
+    scopePreset?: "base" | "drive" | "forms";
   },
 ): Promise<void> {
   const response = await fetch("/api/google/oauth/start", {
@@ -156,46 +149,6 @@ export async function startGoogleOAuth(
   );
 }
 
-export async function startGoogleClassroomOAuth(
-  returnTo = "/editor",
-  options?: {
-    selectAccount?: boolean;
-    loginHint?: string;
-    hostedDomain?: string;
-    scopePreset?: "base" | "drive" | "forms" | "classroom";
-  },
-): Promise<void> {
-  const response = await fetch("/api/google/classroom/auth", {
-    method: "POST",
-    headers: await authHeaders(),
-    credentials: "include",
-    body: JSON.stringify({
-      returnTo,
-      selectAccount: options?.selectAccount !== false,
-      loginHint: options?.loginHint,
-      hostedDomain: options?.hostedDomain,
-      scopePreset: options?.scopePreset || "classroom",
-    }),
-  });
-
-  const data = await response.json().catch(() => null);
-
-  if (response.ok && data?.url) {
-    window.location.href = data.url;
-    return;
-  }
-
-  if (response.status === 401) {
-    throw new Error(
-      data?.error?.message || "Faca login no Planify para conectar o Google.",
-    );
-  }
-
-  throw new Error(
-    data?.error?.message || "Nao foi possivel iniciar a conexao com o Google Classroom.",
-  );
-}
-
 export async function disconnectGoogle(): Promise<void> {
   const response = await fetch("/api/google/oauth/disconnect", {
     method: "POST",
@@ -209,125 +162,6 @@ export async function disconnectGoogle(): Promise<void> {
     throw new Error(data?.error?.message || "Não foi possível desconectar o Google.");
   }
   googleStatusCache.clear();
-  classroomCoursesCache.clear();
-}
-
-export type ClassroomShareType = "material" | "assignment";
-
-export type ClassroomCourseOption = {
-  id: string;
-  name: string;
-  section?: string;
-  descriptionHeading?: string;
-  courseState?: string;
-  alternateLink?: string | null;
-};
-
-const classroomCoursesCache = new Map<
-  string,
-  CachedPromise<ClassroomCourseOption[]>
->();
-
-export type ClassroomExportResult = {
-  drive: { fileId: string; name: string; webViewLink: string | null };
-  classroom: {
-    publications: Array<{
-      id: string;
-      alternateLink: string | null;
-      type: ClassroomShareType;
-      courseId: string;
-    }>;
-    errors: Array<{ courseId: string; message: string }>;
-    type: ClassroomShareType;
-  };
-  openUrl: string;
-  googleEmail: string | null;
-  exportFormat?: "pdf" | "docx";
-};
-
-export async function fetchClassroomCourses(): Promise<ClassroomCourseOption[]> {
-  const token = await getOptionalAccessToken();
-  const key = cacheKey(token);
-  const cached = getFreshCachedPromise(classroomCoursesCache, key);
-
-  if (cached) {
-    return cached;
-  }
-
-  const headers: HeadersInit = { "Content-Type": "application/json" };
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const promise = fetch("/api/google/classroom/courses", {
-    method: "GET",
-    headers,
-    credentials: "include",
-    cache: "no-store",
-  }).then(async (response) => {
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      throw new Error(data?.error?.message || "Nao foi possivel listar turmas.");
-    }
-
-    return Array.isArray(data?.courses) ? (data.courses as ClassroomCourseOption[]) : [];
-  });
-
-  setCachedPromise(
-    classroomCoursesCache,
-    key,
-    promise,
-    CLASSROOM_COURSES_DEDUPE_MS,
-  );
-
-  return promise;
-}
-
-export async function shareToGoogleClassroom(params: {
-  title: string;
-  html: string;
-  courseId?: string;
-  courseIds?: string[];
-  shareType: ClassroomShareType;
-  description?: string;
-  dueDate?: string;
-  dueTime?: string;
-  maxPoints?: string;
-  filename?: string;
-  documentType?: string | null;
-}): Promise<ClassroomExportResult> {
-  const response = await fetch("/api/google/classroom/share", {
-    method: "POST",
-    headers: await authHeaders(),
-    credentials: "include",
-    body: JSON.stringify(params),
-  });
-
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(data?.error?.message || "Nao foi possivel publicar no Classroom.");
-  }
-
-  return data.data as ClassroomExportResult;
-}
-
-export async function exportToGoogleClassroom(params: {
-  title: string;
-  html: string;
-  courseId?: string;
-  courseIds?: string[];
-  shareType: ClassroomShareType;
-  description?: string;
-  dueDate?: string;
-  dueTime?: string;
-  maxPoints?: string;
-  filename?: string;
-  documentType?: string | null;
-}): Promise<ClassroomExportResult> {
-  return shareToGoogleClassroom(params);
 }
 
 export type GoogleDocsExportResult = {

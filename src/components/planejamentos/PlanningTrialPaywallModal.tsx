@@ -68,8 +68,8 @@ export function PlanningTrialPaywallModal({
           Seu planejamento está pronto!
         </h2>
         <p className="mt-3 text-sm font-medium leading-7 text-slate-600">
-          Para baixar em DOCX, editar, salvar no histórico e exportar para Google
-          Docs, assine o Planify Pro.
+          Para baixar em DOCX ou PDF, editar, salvar no histórico e exportar para
+          Google Docs, assine o Planify Pro.
         </p>
 
         <div className="mt-8 grid gap-3">

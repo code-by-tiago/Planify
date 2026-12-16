@@ -16,7 +16,7 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 /**
- * A raiz "/" apresenta o produto e inicia o acesso Google.
+ * A raiz "/" apresenta o produto; o acesso Google começa explicitamente na página de login.
  * O uso do painel (/dashboard) exige login e plano via proxy.ts.
  *
  * Deep links antigos (/?tipo=slides&tema=...) continuam a abrir o painel,

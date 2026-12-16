@@ -102,7 +102,6 @@ export function CommunityMaterialExportBar({
           returnTo={returnTo}
           onStatus={handleStatus}
           compact
-          classroomMode="popover"
           disabled={googleDisabled}
           disabledTitle={googleDisabledTitle}
           onDownloadPdf={

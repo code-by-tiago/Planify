@@ -102,10 +102,10 @@ export default function TermosPage() {
       <section>
         <h2 className="text-lg font-black text-slate-900">7. Integrações Google</h2>
         <p className="mt-2">
-          Ao conectar sua conta Google, você autoriza o Planify a exportar arquivos e
-          criar atividades conforme as permissões solicitadas (Drive, Classroom,
-          Apresentações). Você pode desconectar a qualquer momento no editor. O uso
-          desses serviços também está sujeito aos termos do Google.
+          A exportação opcional para Google Docs solicita autorização somente quando
+          você escolhe essa opção e cria o documento na sua conta Google. A
+          importação e o salvamento direto no Google Drive não estão disponíveis.
+          O uso do Google Docs também está sujeito aos termos do Google.
         </p>
       </section>
 

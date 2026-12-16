@@ -9,13 +9,10 @@ Escopos base solicitados em toda conexão:
 Escopos adicionais:
 
 - Drive: `https://www.googleapis.com/auth/drive.file`
-- Forms: `drive.file` e `https://www.googleapis.com/auth/forms.body`
-- Classroom: `drive.file`, `classroom.courses.readonly`,
-  `classroom.courseworkmaterials` e `classroom.coursework.students`
 
-O parâmetro `scopePreset` pode ser `base`, `drive`, `forms` ou `classroom`.
-Funcionalidades existentes devem solicitar somente o conjunto correspondente.
-O callback deve preservar os escopos efetivamente concedidos e continuar
-verificando-os antes de cada exportação.
+O parâmetro `scopePreset` pode ser `base` ou `drive`. A autorização `drive.file`
+é solicitada somente quando a pessoa escolhe exportar para Google Docs. O callback
+preserva os escopos efetivamente concedidos e verifica a autorização antes da
+exportação.
 
 Rotação/alteração de escopos exige homologação manual com conta Google de teste.

@@ -4,16 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { PlanifyModal } from "@/components/ui/PlanifyModal";
 import { ComunidadeDocenteUserPicker } from "@/components/community/docente/ComunidadeDocenteUserPicker";
 import { IconFolder, IconGraduation, IconUpload, IconX } from "@/components/community/docente/docente-icons";
-import { GoogleDriveIcon } from "@/components/google/GoogleDriveIcon";
 import { DOCENTE_DISCIPLINAS } from "@/lib/community/docente-utils";
-import {
-  clearGoogleDrivePickerPending,
-  consumeGoogleDrivePickerResumeReady,
-  pickFilesFromGoogleDrive,
-  readGoogleDrivePickerPending,
-} from "@/lib/google/google-drive-picker";
-import { peekGoogleOAuthResumeIntent } from "@/lib/google/google-export-resume";
-import { GOOGLE_STATUS_CHANGED_EVENT } from "@/lib/google/google-status-events";
 import type { CommunityProfileSearchResult } from "@/lib/community/types";
 import type { DocenteCreatePostInput, DocenteDisciplina } from "@/lib/community/docente-types";
 
@@ -133,7 +124,6 @@ export function ComunidadeDocenteCreatePostModal({
   const [submitting, setSubmitting] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [fileAccept, setFileAccept] = useState(ACCEPTED_FILES);
-  const [importingDrive, setImportingDrive] = useState(false);
 
   function reset() {
     setBody("");
@@ -147,7 +137,6 @@ export function ComunidadeDocenteCreatePostModal({
     setSubmitting(false);
     setDragActive(false);
     setFileAccept(ACCEPTED_FILES);
-    setImportingDrive(false);
   }
 
   function handleClose() {
@@ -171,65 +160,6 @@ export function ComunidadeDocenteCreatePostModal({
     return () => window.clearTimeout(timer);
   }, [open, intent]);
 
-  // Retoma o Picker do Drive após OAuth (sem exigir novo clique).
-  useEffect(() => {
-    if (!open || importingDrive || submitting) return;
-
-    const resumeDrivePicker = async () => {
-      const pending = readGoogleDrivePickerPending();
-      if (!pending) return;
-
-      const oauthIntent = peekGoogleOAuthResumeIntent();
-      const resumeReady = consumeGoogleDrivePickerResumeReady();
-
-      if (oauthIntent && !oauthIntent.connected) {
-        clearGoogleDrivePickerPending();
-        setError(oauthIntent.error || "Não foi possível conectar o Google.");
-        return;
-      }
-
-      if (!resumeReady && !oauthIntent?.connected) return;
-
-      clearGoogleDrivePickerPending();
-      setImportingDrive(true);
-      setError("");
-      try {
-        const remaining = Math.max(0, 5 - files.length);
-        if (remaining <= 0) {
-          setError("Máximo de 5 anexos por publicação.");
-          return;
-        }
-        const picked = await pickFilesFromGoogleDrive({
-          returnTo: pending.returnTo,
-          maxFiles: Math.min(remaining, pending.maxFiles || remaining),
-          reopenCreatePost: false,
-        });
-        if (picked.length > 0) {
-          setFiles((prev) => [...prev, ...picked].slice(0, 5));
-        }
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Não foi possível anexar do Google Drive.",
-        );
-      } finally {
-        setImportingDrive(false);
-      }
-    };
-
-    const onGoogleStatus = () => {
-      void resumeDrivePicker();
-    };
-
-    void resumeDrivePicker();
-    window.addEventListener(GOOGLE_STATUS_CHANGED_EVENT, onGoogleStatus);
-    return () => {
-      window.removeEventListener(GOOGLE_STATUS_CHANGED_EVENT, onGoogleStatus);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- retoma só ao abrir o modal / status Google
-  }, [open]);
-
   function handleFilesSelected(selected: FileList | null) {
     if (!selected) return;
     const valid = Array.from(selected).filter((f) =>
@@ -252,38 +182,6 @@ export function ComunidadeDocenteCreatePostModal({
 
   function removeFile(index: number) {
     setFiles((prev) => prev.filter((_, i) => i !== index));
-  }
-
-  async function handlePickFromDrive() {
-    if (submitting || importingDrive) return;
-    setImportingDrive(true);
-    setError("");
-    try {
-      const remaining = Math.max(0, 5 - files.length);
-      if (remaining <= 0) {
-        setError("Máximo de 5 anexos por publicação.");
-        return;
-      }
-      const picked = await pickFilesFromGoogleDrive({
-        returnTo:
-          typeof window !== "undefined"
-            ? `${window.location.pathname}${window.location.search}`
-            : "/comunidade",
-        maxFiles: remaining,
-        reopenCreatePost: true,
-      });
-      if (picked.length > 0) {
-        setFiles((prev) => [...prev, ...picked].slice(0, 5));
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível anexar do Google Drive.",
-      );
-    } finally {
-      setImportingDrive(false);
-    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -328,8 +226,7 @@ export function ComunidadeDocenteCreatePostModal({
     }
   }
 
-  const canPublish =
-    (body.trim().length >= BODY_MIN || files.length > 0) && !importingDrive;
+  const canPublish = body.trim().length >= BODY_MIN || files.length > 0;
 
   return (
     <PlanifyModal
@@ -412,16 +309,6 @@ export function ComunidadeDocenteCreatePostModal({
           >
             <IconPaperclip className="h-[18px] w-[18px] text-amber-500" />
             Arquivo
-          </button>
-          <button
-            type="button"
-            disabled={submitting || importingDrive}
-            onClick={() => void handlePickFromDrive()}
-            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-sky-50 hover:text-sky-700"
-            title="Anexar arquivo do Google Drive"
-          >
-            <GoogleDriveIcon className="h-[18px] w-[18px]" />
-            {importingDrive ? "Drive…" : "Drive"}
           </button>
         </div>
 

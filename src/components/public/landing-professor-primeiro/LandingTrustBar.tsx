@@ -1,22 +1,16 @@
 import { PlanifyIcon } from "@/components/pro/PlanifyIcons";
-import { GoogleClassroomIcon } from "@/components/google/GoogleClassroomIcon";
 import { GoogleDocsIcon } from "@/components/google/GoogleDocsIcon";
-import { GoogleDriveIcon } from "@/components/google/GoogleDriveIcon";
-import { GoogleFormsIcon } from "@/components/google/GoogleFormsIcon";
 import type { PlanifyIconName } from "@/lib/pro/planifyTools";
 import { TRUST_ITEMS } from "./constants";
 
 const GOOGLE_PRODUCT_ICONS = {
-  drive: GoogleDriveIcon,
-  forms: GoogleFormsIcon,
   docs: GoogleDocsIcon,
-  classroom: GoogleClassroomIcon,
 } as const;
 
 export function LandingTrustBar() {
   return (
     <section className="bg-[#F0F9FA] px-5 py-5 sm:px-8 sm:py-6">
-      <div className="mx-auto grid max-w-sm grid-cols-2 gap-3 sm:max-w-7xl sm:grid-cols-4 sm:gap-4">
+      <div className="mx-auto grid max-w-3xl grid-cols-2 gap-3 sm:max-w-7xl sm:grid-cols-3 sm:gap-4">
         {TRUST_ITEMS.map((item) => {
           const googleProduct =
             "googleProduct" in item ? item.googleProduct : undefined;

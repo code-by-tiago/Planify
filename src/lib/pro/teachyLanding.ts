@@ -87,7 +87,7 @@ export const landingExtraTools: {
     id: "planejamentos",
     shortTitle: "Planejamentos",
     description:
-      "Matriz anual ou trimestral com habilidades BNCC locais, modelos oficiais em DOCX e exportação Google — você revisa cada campo.",
+      "Matrizes anuais e trimestrais alinhadas à BNCC, preenchidas nos modelos oficiais e exportadas em DOCX, PDF ou Google Docs.",
     href: "/planejamento-escolar-com-ia",
     icon: "clipboard",
     accent: "from-blue-500 to-blue-600",

@@ -65,7 +65,7 @@ foreach ($file in $expectedFiles) {
 }
 
 # Padrões globais
-Test-FileContains "src/lib/seo/constants.ts" "iaplanify\.com\.br" "Domínio canônico em constants"
+Test-FileContains "src/lib/seo/site-url.ts" "VERCEL_PROJECT_PRODUCTION_URL" "Domínio canônico da Vercel"
 Test-FileContains "src/lib/seo/constants.ts" "Planify IA Educacional" "Marca SEO em constants"
 Test-FileContains "src/lib/seo/metadata.ts" "metadataBase" "metadataBase configurado"
 Test-FileContains "src/lib/seo/metadata.ts" "summary_large_image" "Twitter card summary_large_image"

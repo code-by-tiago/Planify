@@ -42,15 +42,6 @@ import {
   setHiddenFeedMaterialIds,
   unhideFeedMaterialOnServer,
 } from "@/lib/community/hidden-feed-materials";
-import {
-  markGoogleDrivePickerResumeReady,
-  readGoogleDrivePickerPending,
-} from "@/lib/google/google-drive-picker";
-import {
-  clearGoogleOAuthReturnParams,
-  peekGoogleOAuthResumeIntent,
-} from "@/lib/google/google-export-resume";
-import { GOOGLE_STATUS_CHANGED_EVENT } from "@/lib/google/google-status-events";
 
 const EMPTY_STATS: DocenteStats = {
   activeTeachers: 0,
@@ -271,26 +262,6 @@ export function ComunidadeDocenteClient({ embedded = false }: { embedded?: boole
       })
       .catch(() => {});
   }, [loadOverview]);
-
-  // Reabre o composer após OAuth do Google Drive.
-  useEffect(() => {
-    const maybeReopenCreatePost = () => {
-      const pending = readGoogleDrivePickerPending();
-      if (!pending?.reopenCreatePost) return;
-      const oauthIntent = peekGoogleOAuthResumeIntent();
-      if (!oauthIntent?.connected) return;
-      markGoogleDrivePickerResumeReady();
-      setCreatePostIntent("texto");
-      setCreatePostOpen(true);
-      clearGoogleOAuthReturnParams();
-    };
-
-    maybeReopenCreatePost();
-    window.addEventListener(GOOGLE_STATUS_CHANGED_EVENT, maybeReopenCreatePost);
-    return () => {
-      window.removeEventListener(GOOGLE_STATUS_CHANGED_EVENT, maybeReopenCreatePost);
-    };
-  }, []);
 
   useEffect(() => {
     const discussaoId = searchParams.get("discussao");

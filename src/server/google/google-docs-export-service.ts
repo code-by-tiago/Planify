@@ -89,7 +89,7 @@ function assertGoogleDocsExportAllowed(
   if (materialExportAllows("google-docs", documentType, html)) return;
 
   throw new Error(
-    "Este material tem layout visual (grade, cartões ou mapa). O Google Docs não preserva o design. Use o botão PDF ou envie ao Google Classroom — a qualidade fica idêntica ao editor.",
+    "Este material tem layout visual (grade, cartões ou mapa). O Google Docs não preserva o design. Use o botão PDF para manter o visual do material.",
   );
 }
 
@@ -301,7 +301,7 @@ export async function saveDocumentToGoogleDrive(
 
   if (!materialExportAllows("google-drive", input.documentType, html)) {
     throw new Error(
-      "Salvar no Drive não está disponível para este formato. Use PDF ou Google Classroom.",
+      "Salvar no Drive não está disponível para este formato. Use a exportação em PDF.",
     );
   }
 

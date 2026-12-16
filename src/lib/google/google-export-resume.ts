@@ -9,15 +9,10 @@ export type GoogleExportPending = {
 const PENDING_TTL_MS = 30 * 60 * 1000;
 
 /** Session keys used to resume Google export after OAuth — only one may be active. */
-/** Session keys used to resume Google export after OAuth — only one may be active. */
-export const GOOGLE_CLASSROOM_EXPORT_PENDING_KEY =
-  "planify:google-classroom-export-pending";
-
 export const GOOGLE_EXPORT_PENDING_KEYS = [
   "planify:google-docs-export-pending",
   "planify:google-drive-export-pending",
   "planify:google-forms-export-pending",
-  GOOGLE_CLASSROOM_EXPORT_PENDING_KEY,
 ] as const;
 
 export type GoogleExportPendingKey = (typeof GOOGLE_EXPORT_PENDING_KEYS)[number];
@@ -234,39 +229,21 @@ export async function waitForExportableHtml(
   return resolveHtml().trim();
 }
 
-export async function waitForGoogleConnected<T extends { connected?: boolean }>(
+export async function waitForGoogleDriveExportReady<T extends {
+  connected?: boolean;
+  driveScopeGranted?: boolean;
+}>(
   refresh: () => Promise<T | null>,
   maxAttempts = 25,
 ): Promise<T | null> {
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const fresh = await refresh();
-    if (fresh?.connected) {
+    if (fresh?.connected && fresh.driveScopeGranted === true) {
       return fresh;
     }
 
     if (attempt < maxAttempts - 1) {
       await new Promise((resolve) => window.setTimeout(resolve, 300));
-    }
-  }
-
-  return null;
-}
-
-export async function waitForFormsExportReady<T extends {
-  connected?: boolean;
-  formsScopeGranted?: boolean;
-}>(
-  refresh: () => Promise<T | null>,
-  maxAttempts = 30,
-): Promise<T | null> {
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    const fresh = await refresh();
-    if (fresh?.connected && fresh.formsScopeGranted === true) {
-      return fresh;
-    }
-
-    if (attempt < maxAttempts - 1) {
-      await new Promise((resolve) => window.setTimeout(resolve, 400));
     }
   }
 

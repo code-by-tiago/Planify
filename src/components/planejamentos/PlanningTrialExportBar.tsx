@@ -19,8 +19,7 @@ export function PlanningTrialExportBar({
   const blockedActions = [
     { id: "docx", label: "Baixar DOCX", icon: "download" as const },
     { id: "docs", label: "Google Docs", icon: "fileText" as const },
-    { id: "drive", label: "Google Drive", icon: "externalLink" as const },
-    { id: "classroom", label: "Classroom", icon: "presentation" as const },
+    { id: "pdf", label: "Baixar PDF", icon: "download" as const },
   ];
 
   return (

@@ -25,8 +25,7 @@ export default function PrivacidadePage() {
           O <strong>Planify</strong> é uma plataforma digital voltada a professores da
           Educação Básica brasileira, com ferramentas de inteligência artificial para
           criação de materiais didáticos, planejamentos alinhados à BNCC, editor de
-          documentos e integrações com serviços Google (Drive, Apresentações e
-          Classroom).
+          documentos e exportação opcional para Google Docs.
         </p>
         <p className="mt-2">
           Para questões sobre privacidade e proteção de dados, utilize a página de{" "}
@@ -56,8 +55,8 @@ export default function PrivacidadePage() {
           <li>
             <strong>Integração Google (opcional):</strong> quando você conecta sua conta
             Google, armazenamos tokens de autorização de forma segura no servidor para
-            exportar apresentações e enviar materiais ao Google Classroom. Não vendemos
-            nem compartilhamos esses tokens com terceiros.
+            criar documentos no Google Docs quando você solicita essa exportação. Não
+            vendemos nem compartilhamos esses tokens com terceiros.
           </li>
           <li>
             <strong>Técnicos:</strong> logs de acesso, endereço IP, tipo de navegador e
@@ -73,8 +72,7 @@ export default function PrivacidadePage() {
           <li>Gerar materiais pedagógicos com IA (Google Gemini) a partir dos dados que
             você informa (tema, disciplina, ano/série, objetivos).</li>
           <li>Registrar histórico de gerações e materiais salvos.</li>
-          <li>Exportar documentos para Google Apresentações e Classroom, quando
-            solicitado por você.</li>
+          <li>Exportar documentos para Google Docs, quando solicitado por você.</li>
           <li>Melhorar estabilidade, segurança e suporte ao usuário.</li>
         </ul>
       </section>
@@ -101,8 +99,8 @@ export default function PrivacidadePage() {
             <strong>Stripe</strong> — cobrança de assinaturas
           </li>
           <li>
-            <strong>Google Cloud</strong> — IA (Gemini) e integrações OAuth (Drive,
-            Classroom, Apresentações)
+            <strong>Google Cloud</strong> — IA (Gemini), autenticação Google e exportação
+            opcional para Google Docs
           </li>
           <li>
             <strong>Vercel</strong> — hospedagem da aplicação

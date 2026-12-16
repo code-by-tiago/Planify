@@ -26,7 +26,7 @@ const PRODUCT_FAQ_ITEMS = [
   {
     question: "Meus documentos ficam salvos onde?",
     answer:
-      "Os documentos exportados vão direto para o Google Drive e Docs da sua própria conta Google. O Planify não retém cópias dos seus arquivos exportados.",
+      "Seus materiais ficam disponíveis em Meus Materiais no Planify. Ao escolher Google Docs, uma cópia é criada na sua conta Google; DOCX e PDF são baixados pelo navegador.",
   },
   {
     question: "O teste na página inicial tem custo ou compromisso?",

@@ -1,11 +1,11 @@
 import { PlanifyIcon } from "@/components/pro/PlanifyIcons";
-import { GoogleDriveIcon } from "@/components/google/GoogleDriveIcon";
+import { GoogleDocsIcon } from "@/components/google/GoogleDocsIcon";
 import type { PlanifyIconName } from "@/lib/pro/planifyTools";
 import { RESOURCES } from "./constants";
 import { ppEyebrow } from "./theme";
 
 const GOOGLE_RESOURCE_ICONS = {
-  "Exportação Google": GoogleDriveIcon,
+  "Exportação de documentos": GoogleDocsIcon,
 } as const;
 
 export function LandingResources() {
@@ -25,7 +25,7 @@ export function LandingResources() {
             Um espaço para cada parte do trabalho
           </h2>
           <p className="mt-4 text-base font-medium leading-7 text-slate-600">
-            Recursos conectados para planejar, organizar, compartilhar e retomar suas ideias.
+            Recursos conectados para planejar, organizar, revisar e retomar suas ideias.
           </p>
         </div>
 
@@ -62,7 +62,7 @@ export function LandingResources() {
 
         <p className="mx-auto mt-10 flex max-w-2xl items-center justify-center gap-2 text-center text-sm font-medium text-slate-600">
           <PlanifyIcon name="shieldCheck" className="h-4 w-4 shrink-0 text-slate-500" />
-          Conecte sua conta Google somente quando quiser exportar ou compartilhar um material.
+          Conecte sua conta Google somente quando escolher exportar para Google Docs.
         </p>
       </div>
     </section>

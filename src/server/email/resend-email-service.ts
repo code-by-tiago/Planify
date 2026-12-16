@@ -130,7 +130,7 @@ function buildEmailShell(title: string, body: string): string {
               </td>
             </tr>
           </table>
-          <p style="margin:16px 0 0;color:#64748b;font-size:12px">Planify • iaplanify.com.br</p>
+          <p style="margin:16px 0 0;color:#64748b;font-size:12px">Planify • ${escapeHtml(getSiteUrl())}</p>
         </td>
       </tr>
     </table>

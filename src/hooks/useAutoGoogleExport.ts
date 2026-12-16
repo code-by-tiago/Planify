@@ -62,9 +62,7 @@ export function useAutoGoogleExport({
         });
 
         if (result === "exported") {
-          const label =
-            intent.product === "forms" ? "Google Forms" : "Google Docs";
-          onStatus?.(`${label} aberto automaticamente em nova aba.`);
+          onStatus?.("Google Docs aberto automaticamente em nova aba.");
         } else if (result === "oauth_started" || result === "login_required") {
           onStatus?.("Conecte sua conta Google para concluir a exportação.");
         } else if (result === "failed") {

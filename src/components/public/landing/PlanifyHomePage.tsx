@@ -19,11 +19,6 @@ const faqItems = [
       "Sim. Habilidades e competências são sugeridas conforme etapa, ano/série e componente curricular.",
   },
   {
-    question: "O Planify envia para o Google Classroom?",
-    answer:
-      "Sim. No editor, conecte o Google: o Planify salva o material no Drive, lista suas turmas reais e publica no Classroom apos sua confirmacao.",
-  },
-  {
     question: "Como começo?",
     answer:
       "Crie sua conta, escolha um plano e libere os geradores premium com uso ilimitado.",

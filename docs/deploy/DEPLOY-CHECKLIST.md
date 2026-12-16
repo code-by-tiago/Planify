@@ -25,11 +25,10 @@
 5. Rodar build no deploy.
 6. Testar login, planos, premium gate, planejamentos, biblioteca, marketplace e editor.
 
-## Google Drive/Classroom
+## Google Docs
 
-Validar integracao segura:
-1. OAuth start/callback.
-2. Exportar DOCX/PDF ja gerado para Drive.
-3. Listar turmas reais via Google Classroom API.
-4. Publicar material/atividade somente apos confirmacao no modal.
-4. Manter download DOCX como fallback.
+Validar a integração ativa:
+1. OAuth do Docs solicita `drive.file` somente quando a pessoa escolhe Google Docs.
+2. O documento é criado na conta Google autorizada.
+3. Downloads DOCX e PDF continuam disponíveis.
+4. Importação e salvamento direto no Drive permanecem desativados.

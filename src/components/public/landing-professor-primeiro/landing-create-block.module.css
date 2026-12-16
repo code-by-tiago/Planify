@@ -40,20 +40,39 @@
   line-height: 1.7;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+.viewport {
+  overflow: hidden;
   margin: 0 auto;
   max-width: 1372px;
   min-width: 0;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: showcase-marquee 42s linear infinite;
+  will-change: transform;
+}
+
+.group {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 20px;
+  padding-right: 20px;
+}
+
+.groupDuplicate {
+  display: flex;
 }
 
 .card {
+  box-sizing: border-box;
   contain: layout paint;
   display: flex;
-  min-height: 320px;
-  min-width: 0;
+  flex: 0 0 clamp(16rem, 22vw, 18.75rem);
+  height: 320px;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid rgba(10, 25, 47, 0.08);
@@ -82,26 +101,27 @@
 .media {
   position: relative;
   display: block;
-  height: auto;
-  aspect-ratio: 552 / 404;
+  flex: 0 0 190px;
+  height: 190px;
   margin: 12px 12px 0;
   overflow: hidden;
   border-radius: 14px;
-  background: #f8fafc;
+  background: #f0f9fa;
 }
 
 .image {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .caption {
   display: grid;
+  flex: 1;
   grid-template-columns: 3px minmax(0, 1fr);
   gap: 13px;
-  align-items: start;
+  align-items: center;
   padding: 18px 20px 22px 18px;
   font-size: 15px;
   font-weight: 800;
@@ -116,16 +136,10 @@
   background: #26c6da;
 }
 
-@media (max-width: 1180px) {
-  .grid {
-    gap: 16px;
-  }
-}
-
-@media (min-width: 1181px) {
-  .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.viewport:hover .track,
+.viewport:focus-within .track,
+.viewport:active .track {
+  animation-play-state: paused;
 }
 
 @media (max-width: 920px) {
@@ -148,22 +162,49 @@
     font-size: 14px;
   }
 
-  .grid {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    max-width: 100%;
-  }
-
   .card {
-    min-height: 0;
+    flex-basis: min(82vw, 18rem);
+    height: 300px;
   }
 
   .media {
+    flex-basis: 172px;
+    height: 172px;
     margin: 10px 10px 0;
   }
 
   .caption {
+    gap: 11px;
     padding: 16px 16px 18px;
     font-size: 15px;
+  }
+}
+
+@keyframes showcase-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-mask-image: none;
+    mask-image: none;
+    scrollbar-width: none;
+  }
+
+  .viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .track {
+    animation: none;
+    will-change: auto;
+  }
+
+  .groupDuplicate {
+    display: none;
   }
 }

@@ -30,6 +30,32 @@ const showcaseItems = [
 ] as const;
 
 export function LandingCreateBlock() {
+  function renderShowcaseCards(duplicate = false) {
+    return showcaseItems.map((item) => (
+      <Link
+        key={item.title}
+        href={item.href}
+        className={styles.card}
+        tabIndex={duplicate ? -1 : undefined}
+      >
+        <span className={styles.media}>
+          <Image
+            src={item.image}
+            alt={item.alt}
+            width={552}
+            height={404}
+            sizes="(min-width: 1280px) 300px, (min-width: 768px) 22vw, 82vw"
+            className={styles.image}
+          />
+        </span>
+        <span className={styles.caption}>
+          <span className={styles.accent} aria-hidden="true" />
+          <span>{item.title}</span>
+        </span>
+      </Link>
+    ));
+  }
+
   return (
     <section
       className={styles.section}
@@ -46,25 +72,23 @@ export function LandingCreateBlock() {
           o que sua turma pode criar.
         </p>
       </div>
-      <div className={styles.grid}>
-        {showcaseItems.map((item) => (
-          <Link key={item.title} href={item.href} className={styles.card}>
-            <span className={styles.media}>
-              <Image
-                src={item.image}
-                alt={item.alt}
-                width={552}
-                height={404}
-                sizes="(min-width: 1280px) 276px, (min-width: 768px) 42vw, 86vw"
-                className={styles.image}
-              />
-            </span>
-            <span className={styles.caption}>
-              <span className={styles.accent} aria-hidden="true" />
-              <span>{item.title}</span>
-            </span>
-          </Link>
-        ))}
+      <div
+        className={styles.viewport}
+        role="region"
+        aria-roledescription="carrossel"
+        aria-label="Vitrine de exemplos do Planify"
+        aria-live="off"
+        data-testid="landing-showcase"
+      >
+        <div className={styles.track}>
+          <div className={styles.group}>{renderShowcaseCards()}</div>
+          <div
+            className={`${styles.group} ${styles.groupDuplicate}`}
+            aria-hidden="true"
+          >
+            {renderShowcaseCards(true)}
+          </div>
+        </div>
       </div>
     </section>
   );

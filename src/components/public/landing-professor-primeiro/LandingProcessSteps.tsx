@@ -46,11 +46,15 @@ export function LandingProcessSteps() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
+        <div className="relative mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[17%] right-[17%] top-6 hidden h-px bg-gradient-to-r from-[#26C6DA]/20 via-[#26C6DA]/70 to-[#26C6DA]/20 md:block"
+          />
           {STEPS.map((step) => (
             <article
               key={step.number}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_8px_24px_rgba(10,25,47,0.04)] transition duration-200 hover:-translate-y-1 hover:border-[#26C6DA]/60 hover:shadow-[0_18px_40px_rgba(10,25,47,0.09)] sm:p-7"
+              className="group relative z-10 overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_8px_24px_rgba(10,25,47,0.04)] transition duration-200 hover:-translate-y-1 hover:border-[#26C6DA]/60 hover:shadow-[0_18px_40px_rgba(10,25,47,0.09)] sm:p-7"
             >
               <div className="flex items-center justify-between">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F0F9FA] text-[#0A6B83] transition group-hover:bg-[#26C6DA]/15">

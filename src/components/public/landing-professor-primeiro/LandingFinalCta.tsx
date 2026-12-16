@@ -31,7 +31,7 @@ export function LandingFinalCta() {
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
-            href="/testar-planejamento?exemplo=leitura-6ano"
+            href="/testar-planejamento"
             className={`${ppBtnPrimary} min-h-12`}
           >
             Experimentar sem cadastro

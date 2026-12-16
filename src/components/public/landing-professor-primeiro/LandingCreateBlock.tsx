@@ -4,16 +4,22 @@ import styles from "./landing-create-block.module.css";
 
 const showcaseItems = [
   {
-    title: "Planejamento: Anual + Trimestrais",
+    title: "Planejamentos oficiais",
     href: "/planejamento-escolar-com-ia",
     image: "/marketing/create-showcase/planejamento-anual.png",
     alt: "Prévia de um planejamento anual com tabela trimestral",
   },
   {
-    title: "Provas geradas com IA",
+    title: "Provas criadas com IA",
     href: "/gerador-de-provas-com-ia",
-    image: "/marketing/create-showcase/avaliacao-google-forms.png",
-    alt: "Prévia de uma prova com questões e gabarito",
+    image: "/marketing/create-showcase/prova-ia.svg",
+    alt: "Prévia ilustrativa de uma avaliação de Ciências com questões e alternativas",
+  },
+  {
+    title: "Atividades para a turma",
+    href: "/gerador-de-atividades-com-ia",
+    image: "/marketing/create-showcase/atividade-ia.svg",
+    alt: "Prévia ilustrativa de uma atividade de Ciências sobre o ciclo da água",
   },
   {
     title: "Inclusão e adaptação curricular",
@@ -31,9 +37,14 @@ export function LandingCreateBlock() {
       data-landing-showcase
     >
       <div className={styles.header}>
+        <p className={styles.eyebrow}>Feito para a rotina docente</p>
         <h2 className={styles.title}>
-          Alguns Exemplos de Materiais que o Planify Entrega Pronto
+          Do planejamento à atividade: tudo começa com a sua ideia
         </h2>
+        <p className={styles.lead}>
+          Explore exemplos das quatro ferramentas principais do Planify e imagine
+          o que sua turma pode criar.
+        </p>
       </div>
       <div className={styles.grid}>
         {showcaseItems.map((item) => (

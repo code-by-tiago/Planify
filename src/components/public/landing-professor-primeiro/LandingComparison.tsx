@@ -5,7 +5,7 @@ import { ppEyebrow } from "./theme";
 export function LandingComparison() {
   return (
     <section
-      className="scroll-mt-24 bg-[#F0F9FA] px-5 py-16 sm:px-8 sm:py-24"
+      className="scroll-mt-24 border-y border-[#0A192F]/[0.04] bg-[#F0F9FA] px-5 py-16 sm:px-8 sm:py-24"
       aria-labelledby="comparison-title"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[0.78fr_1.22fr] lg:gap-16">

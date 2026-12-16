@@ -39,7 +39,7 @@ export function LandingResources() {
             return (
               <article
                 key={resource.title}
-                className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_24px_rgba(10,25,47,0.04)] transition duration-200 hover:-translate-y-1 hover:border-[#26C6DA]/60 hover:shadow-[0_18px_40px_rgba(10,25,47,0.09)] sm:p-6"
+                className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_24px_rgba(10,25,47,0.04)] transition duration-200 hover:-translate-y-1 hover:border-[#26C6DA]/60 hover:shadow-[0_18px_40px_rgba(10,25,47,0.09)] sm:p-6"
               >
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F0F9FA] text-[#087E91] transition group-hover:bg-[#26C6DA]/15">
                   {GoogleIcon ? (
@@ -52,7 +52,7 @@ export function LandingResources() {
                   {resource.category}
                 </p>
                 <h3 className="mt-1.5 text-lg font-extrabold text-[#0A192F]">{resource.title}</h3>
-                <p className="mt-2 text-sm font-medium leading-6 text-slate-600">
+                <p className="mt-2 flex-1 text-sm font-medium leading-6 text-slate-600">
                   {resource.description}
                 </p>
               </article>

@@ -50,17 +50,17 @@ export default function TeachyStudioHome({
         key={tool.id}
         type="button"
         onClick={() => openTool(tool.id)}
-        className="pl-hud-hub-app group flex min-h-[10rem] flex-col rounded-2xl p-5 text-left sm:min-h-[10.5rem]"
+        className="pl-hud-hub-app group flex min-h-[12rem] min-w-0 flex-col rounded-2xl p-5 text-left transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087E91] sm:min-h-[13rem] sm:p-6"
       >
         <span
           className={`pl-hud-hub-tool-icon bg-gradient-to-br ${tool.accent} h-11 w-11`}
         >
           <PlanifyIcon name={tool.icon} className="h-5 w-5" />
         </span>
-        <span className="relative mt-3 text-sm font-semibold tracking-tight text-slate-900">
+        <span className="relative mt-4 text-base font-extrabold tracking-tight text-[#0A192F]">
           {tool.shortTitle}
         </span>
-        <span className="relative mt-1.5 line-clamp-2 text-sm font-medium leading-snug text-slate-600">
+        <span className="relative mt-2 line-clamp-3 text-sm font-medium leading-6 text-slate-600">
           {tool.description}
         </span>
         {tool.popular ? (
@@ -81,14 +81,14 @@ export default function TeachyStudioHome({
       <button
         type="button"
         onClick={openPlanejamentos}
-        className="pl-hud-hub-app group flex min-h-[10rem] flex-col rounded-2xl p-5 text-left sm:min-h-[10.5rem]"
+        className="pl-hud-hub-app group flex min-h-[12rem] min-w-0 flex-col rounded-2xl p-5 text-left transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087E91] sm:min-h-[13rem] sm:p-6"
       >
         <span className="pl-hud-hub-tool-icon flex h-11 w-11 items-center justify-center bg-gradient-to-br from-cyan-500 to-blue-600">
           <PlanifyIcon name="clipboard" className="h-5 w-5" />
         </span>
-        <span className="relative mt-3 text-sm font-semibold tracking-tight text-slate-900">Planejamentos</span>
-        <span className="relative mt-1.5 text-sm font-medium leading-snug text-slate-600">
-          Matriz BNCC anual ou trimestral · sugira habilidades · exportação Google Docs oficial
+        <span className="relative mt-4 text-base font-extrabold tracking-tight text-[#0A192F]">Planejamentos</span>
+        <span className="relative mt-2 line-clamp-3 text-sm font-medium leading-6 text-slate-600">
+          Matrizes anuais e trimestrais alinhadas à BNCC, com exportação nos modelos oficiais.
         </span>
         <span className="relative mt-auto flex items-center gap-1 pt-3 text-xs font-semibold text-cyan-700 opacity-80 transition group-hover:gap-1.5 group-hover:opacity-100">
           Abrir
@@ -102,22 +102,24 @@ export default function TeachyStudioHome({
     <div className="pl-hud-hub pl-hud-board pl-hud-home flex h-full min-h-0 w-full flex-col overflow-hidden">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-5">
-          <section className="pl-hud-hub-reveal">
-            <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-600">
-                  Quatro funções essenciais
-                </p>
-                <h2 className="mt-1 text-sm font-semibold tracking-tight text-slate-900 sm:text-base">
-                  Planeje, avalie e adapte seus materiais
-                </h2>
-                <p className="mt-1 text-xs font-medium text-slate-500">
-                  Provas e atividades são criadas com IA. Tudo que você gerar fica em Meus Materiais.
-                </p>
-              </div>
+          <section className="pl-hud-hub-reveal" aria-labelledby="dashboard-tools-title">
+            <div className="mb-6 rounded-3xl border border-cyan-100 bg-gradient-to-br from-white via-white to-[#F0F9FA] p-5 shadow-sm sm:p-6">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#087E91]">
+                Seu espaço de criação
+              </p>
+              <h2
+                id="dashboard-tools-title"
+                className="mt-2 text-xl font-extrabold tracking-tight text-[#0A192F] sm:text-2xl"
+              >
+                Quatro ferramentas. Uma rotina mais leve.
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-slate-600">
+                Crie planejamentos, provas, atividades e materiais de inclusão.
+                Revise tudo antes de usar; seus materiais ficam organizados em Meus Materiais.
+              </p>
             </div>
 
-            <div className="pl-hud-tools-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="pl-hud-tools-grid grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
               {renderPlanejamentosCard()}
               {filteredTools.map((tool) => renderToolCard(tool))}
             </div>

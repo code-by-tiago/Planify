@@ -13,7 +13,7 @@ export function LandingHeroAccess() {
         Já tenho conta
       </Link>
       <p className="text-xs font-semibold text-slate-500 sm:basis-full">
-        Experimente o exemplo ao lado sem criar conta.
+        O teste é gratuito; você escolhe o exemplo dentro da experiência.
       </p>
     </div>
   );

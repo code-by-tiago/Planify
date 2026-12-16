@@ -31,7 +31,7 @@ const PRODUCT_FAQ_ITEMS = [
   {
     question: "O teste na página inicial tem custo ou compromisso?",
     answer:
-      "Não. Você pode gerar uma atividade gratuitamente, sem cadastro, uma única vez, com PDF para imprimir, e conhecer a qualidade antes de decidir assinar.",
+      "Não. Você pode testar o fluxo de planejamento sem cadastro, escolher um exemplo ou informar seu próprio tema e revisar o resultado antes de decidir assinar.",
   },
 ] as const;
 
@@ -39,7 +39,7 @@ export function LandingProductFaq() {
   return (
     <section
       id="faq"
-      className="scroll-mt-24 bg-white px-5 py-16 sm:px-8 sm:py-24"
+      className="scroll-mt-24 bg-[#F8FBFC] px-5 py-16 sm:px-8 sm:py-24"
       aria-labelledby="faq-title"
     >
       <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
@@ -67,7 +67,7 @@ export function LandingProductFaq() {
           {PRODUCT_FAQ_ITEMS.map((item) => (
             <details
               key={item.question}
-              className="group rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_6px_20px_rgba(10,25,47,0.035)] transition open:border-[#26C6DA]/50 open:bg-[#FCFEFF] sm:px-6"
+              className="group rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_6px_20px_rgba(10,25,47,0.035)] transition open:border-[#26C6DA]/50 open:bg-[#FCFEFF] open:shadow-[0_10px_28px_rgba(10,25,47,0.07)] sm:px-6"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-1 text-left text-base font-bold text-[#0A192F] [&::-webkit-details-marker]:hidden">
                 {item.question}

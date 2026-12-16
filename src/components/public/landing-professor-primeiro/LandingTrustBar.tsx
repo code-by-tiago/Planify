@@ -9,8 +9,11 @@ const GOOGLE_PRODUCT_ICONS = {
 
 export function LandingTrustBar() {
   return (
-    <section className="bg-[#F0F9FA] px-5 py-5 sm:px-8 sm:py-6">
-      <div className="mx-auto grid max-w-3xl grid-cols-2 gap-3 sm:max-w-7xl sm:grid-cols-3 sm:gap-4">
+    <section
+      aria-label="Formatos de exportação disponíveis"
+      className="border-y border-[#0A192F]/[0.06] bg-white px-5 py-5 sm:px-8 sm:py-6"
+    >
+      <div className="mx-auto flex max-w-5xl flex-wrap justify-center gap-3 sm:gap-5">
         {TRUST_ITEMS.map((item) => {
           const googleProduct =
             "googleProduct" in item ? item.googleProduct : undefined;
@@ -23,19 +26,19 @@ export function LandingTrustBar() {
           return (
             <div
               key={item.label}
-              className="group flex min-w-0 items-center gap-2 rounded-2xl bg-white/70 px-2.5 py-2 text-left shadow-sm ring-1 ring-cyan-100/70 sm:justify-center sm:bg-transparent sm:px-0 sm:py-0 sm:shadow-none sm:ring-0"
+              className="group flex min-h-14 min-w-[180px] items-center gap-3 rounded-full border border-slate-100 bg-[#F8FBFC] px-4 py-2.5 text-left shadow-sm transition hover:border-[#26C6DA]/50 hover:bg-[#F0F9FA]"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm transition group-hover:grayscale-0 grayscale-[0.35] group-hover:opacity-100 opacity-80">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm transition group-hover:scale-105">
                 {GoogleIcon ? (
-                  <GoogleIcon className="h-5 w-5 object-contain transition group-hover:scale-105" />
+                  <GoogleIcon className="h-4 w-4 object-contain" />
                 ) : planifyIcon ? (
                   <PlanifyIcon
                     name={planifyIcon}
-                    className="h-4 w-4 text-[#26C6DA] transition group-hover:scale-105"
+                    className="h-4 w-4 text-[#087E91]"
                   />
                 ) : null}
               </span>
-              <span className="min-w-0 text-xs font-bold leading-tight text-[#0A192F] sm:text-sm">
+              <span className="min-w-0 text-sm font-bold leading-tight text-[#0A192F]">
                 {item.label}
               </span>
             </div>

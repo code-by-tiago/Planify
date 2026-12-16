@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { OwnerFooterLink } from "@/components/OwnerFooterLink";
 import { PlanifyBrand } from "@/components/pro/PlanifyBrand";
-import { INSTAGRAM_URL, InstagramIcon } from "./InstagramIcon";
 
 const FOOTER_LINKS = [
+  { href: "/#ferramentas", label: "Ferramentas" },
+  { href: "/#como-funciona", label: "Como funciona" },
   { href: "/escolas", label: "Para escolas" },
   { href: "/gerador-de-provas-com-ia", label: "Provas com IA" },
   { href: "/gerador-de-atividades-com-ia", label: "Atividades com IA" },
   { href: "/dashboard?tipo=inclusao", label: "Inclusão" },
+  { href: "/testar-planejamento", label: "Testar grátis" },
 ];
 
 export function LandingFooter() {
@@ -37,17 +39,6 @@ export function LandingFooter() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
-          <a
-            href={INSTAGRAM_URL}
-            aria-label="Instagram do Planify"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/95 transition hover:border-[#E1306C]/50 hover:bg-white"
-          >
-            <InstagramIcon className="h-5 w-5" variant="brand" />
-          </a>
-        </div>
       </div>
 
       <div className="mx-auto mt-10 max-w-7xl border-t border-white/20 pt-6">

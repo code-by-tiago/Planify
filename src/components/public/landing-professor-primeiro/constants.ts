@@ -12,24 +12,6 @@ const planejamentosAccent =
   landingExtraTools.find((tool) => tool.id === "planejamentos")?.accent ??
   "from-blue-500 to-blue-600";
 
-export const HERO_SHOWCASE_CARDS = [
-  {
-    id: "planejamento",
-    src: "/marketing/hero-cards/planejamento-bncc.png",
-    alt: "Planejamento BNCC em minutos, com matriz anual pronta para exportar",
-  },
-  {
-    id: "provas",
-    src: "/marketing/hero-cards/provas-google-forms.png",
-    alt: "Provas geradas com IA, editáveis e prontas para imprimir",
-  },
-  {
-    id: "pei",
-    src: "/marketing/hero-cards/pei-inclusao.png",
-    alt: "Documentos de inclusão, com PEI detalhado e alinhado à BNCC",
-  },
-] as const;
-
 export const TRUST_ITEMS = [
   { label: "Google Docs", googleProduct: "docs" as const },
   { label: "Baixar DOCX", icon: "download" as const },

@@ -5,14 +5,10 @@ import Link from "next/link";
 import { PlanifyBrand } from "@/components/pro/PlanifyBrand";
 import { PlanifyIcon } from "@/components/pro/PlanifyIcons";
 import { usePlanifySession } from "@/hooks/usePlanifySession";
-import { INSTAGRAM_URL, InstagramIcon } from "./InstagramIcon";
 import { ppBtnPrimarySm } from "./theme";
 
 const navLinkClass =
   "rounded-lg px-3 py-2 text-sm font-semibold text-[#0A192F]/80 transition hover:bg-[#F0F9FA] hover:text-[#0A192F]";
-
-const instagramLinkClass =
-  "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white transition hover:border-[#E1306C]/40 hover:bg-[#FDF2F8]";
 
 export function LandingHeader() {
   const [open, setOpen] = useState(false);
@@ -50,44 +46,37 @@ export function LandingHeader() {
           <PlanifyBrand href="/" hideTagline />
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Instagram do Planify"
-            className={instagramLinkClass}
-          >
-            <InstagramIcon className="h-5 w-5" variant="brand" />
-          </a>
-
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+          <nav aria-label="Navegação principal" className="hidden items-center gap-1 lg:flex">
+            <Link href="/#ferramentas" className={navLinkClass}>
+              Ferramentas
+            </Link>
+            <Link href="/#como-funciona" className={navLinkClass}>
+              Como funciona
+            </Link>
+            <Link href="/escolas" className={navLinkClass}>
+              Para escolas
+            </Link>
+            <Link href="/planos" className={navLinkClass}>
+              Planos
+            </Link>
+            <Link href="/contato" className={navLinkClass}>
+              Contato
+            </Link>
+          </nav>
           {showPainel ? (
-            <>
-              <Link href="/contato" className={`${navLinkClass} inline-flex`}>
-                Contato
-              </Link>
-              <Link
-                href="/dashboard"
-                className="rounded-lg bg-[#26C6DA] px-4 py-2.5 text-sm font-bold text-[#0A192F] shadow-sm transition hover:brightness-105"
-              >
-                Painel
-              </Link>
-            </>
+            <Link
+              href="/dashboard"
+              className="rounded-lg bg-[#26C6DA] px-4 py-2.5 text-sm font-bold text-[#0A192F] shadow-sm transition hover:brightness-105"
+            >
+              Painel
+            </Link>
           ) : (
             <>
-              <Link href="/escolas" className={`${navLinkClass} hidden md:inline-flex`}>
-                Para escolas
-              </Link>
-              <Link href="/contato" className={`${navLinkClass} hidden md:inline-flex`}>
-                Contato
-              </Link>
-              <Link href="/planos" className={`${navLinkClass} hidden md:inline-flex`}>
-                Planos
-              </Link>
               <Link href="/login" className={`${navLinkClass} hidden sm:inline-flex`}>
                 Entrar
               </Link>
-              <Link href="/testar-planejamento?exemplo=leitura-6ano" className={ppBtnPrimarySm}>
+              <Link href="/testar-planejamento" className={ppBtnPrimarySm}>
                 Testar grátis
               </Link>
             </>
@@ -99,7 +88,7 @@ export function LandingHeader() {
               onClick={() => setOpen((v) => !v)}
               aria-label={open ? "Fechar menu" : "Abrir menu"}
               aria-expanded={open}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-700 md:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-700 lg:hidden"
             >
               <PlanifyIcon name={open ? "close" : "menu"} className="h-5 w-5" />
             </button>
@@ -108,18 +97,22 @@ export function LandingHeader() {
       </div>
 
       {open && !showPainel ? (
-        <div className="border-t border-slate-100 bg-white px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
+        <div className="border-t border-slate-100 bg-white px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
           <nav className="flex flex-col gap-1">
-            <a
-              href={INSTAGRAM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/#ferramentas"
               onClick={() => setOpen(false)}
-              className="inline-flex items-center gap-3 rounded-xl px-4 py-3 text-base font-semibold text-slate-800 hover:bg-pink-50"
+              className="rounded-xl px-4 py-3 text-base font-semibold text-slate-800 hover:bg-cyan-50"
             >
-              <InstagramIcon className="h-5 w-5" variant="brand" />
-              Instagram
-            </a>
+              Ferramentas
+            </Link>
+            <Link
+              href="/#como-funciona"
+              onClick={() => setOpen(false)}
+              className="rounded-xl px-4 py-3 text-base font-semibold text-slate-800 hover:bg-cyan-50"
+            >
+              Como funciona
+            </Link>
             <Link
               href="/escolas"
               onClick={() => setOpen(false)}
@@ -140,6 +133,13 @@ export function LandingHeader() {
               className="rounded-xl px-4 py-3 text-base font-semibold text-slate-800 hover:bg-cyan-50"
             >
               Planos
+            </Link>
+            <Link
+              href="/testar-planejamento"
+              onClick={() => setOpen(false)}
+              className="rounded-xl px-4 py-3 text-base font-bold text-[#087E91] hover:bg-cyan-50"
+            >
+              Testar grátis
             </Link>
             <Link
               href="/login"

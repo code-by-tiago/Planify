@@ -6,12 +6,18 @@ Comunidade Docente e exportação para DOCX, PDF, Google e Classroom.
 
 ![CI](https://github.com/code-by-tiago/Planify/actions/workflows/ci.yml/badge.svg)
 
-> **Site oficial:** [iaplanify.com.br](https://iaplanify.com.br)
+> **Estado:** Repositório público para avaliação técnica e portfólio. O deploy público está pausado no momento (sem cobrança ativa na Vercel). Pode consultar as capturas de ecrã abaixo ou executar o projeto localmente.
 > **Código-fonte:** [github.com/code-by-tiago/Planify](https://github.com/code-by-tiago/Planify)
 >
 > O site público está temporariamente em manutenção enquanto as integrações
 > externas são homologadas. Para avaliação técnica, execute o projeto localmente
 > seguindo as instruções abaixo.
+
+## Capturas de ecrã
+
+| Planejamento anual | Workspace de Planejamento | Gerador de Provas | Exportação Google Docs |
+| --- | --- | --- | --- |
+| ![Planejamento anual](docs/screenshots/config-planejamento.png) | ![Workspace de Planejamento](docs/screenshots/workspace-planejamento.png) | ![Gerador de Provas](docs/screenshots/provas.png) | ![Exportação Google Docs](docs/screenshots/exportacao-docs.png) |
 
 ## Principais recursos
 
